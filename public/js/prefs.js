@@ -12,15 +12,17 @@ export const WALLPAPERS = [
   { id: 'forest', name: '深林' },
   { id: 'ocean', name: '深海' },
   { id: 'dawn', name: '晨雾' },
+  { id: 'custom', name: '自定义图片' },
 ];
 
-const DEFAULT_PREFS = { theme: 'dark', wallpaper: 'aurora' };
+const DEFAULT_PREFS = { theme: 'dark', wallpaper: 'aurora', wallpaperImage: '' };
 
 function normalizePrefs(value) {
   const prefs = { ...DEFAULT_PREFS };
   if (value && typeof value === 'object') {
     if (THEMES.some((theme) => theme.id === value.theme)) prefs.theme = value.theme;
     if (WALLPAPERS.some((wallpaper) => wallpaper.id === value.wallpaper)) prefs.wallpaper = value.wallpaper;
+    if (typeof value.wallpaperImage === 'string') prefs.wallpaperImage = value.wallpaperImage;
   }
   return prefs;
 }
@@ -39,6 +41,11 @@ export function applyPrefs(prefs = loadPrefs()) {
   document.documentElement.dataset.theme = normalized.theme;
   document.documentElement.dataset.wallpaper = normalized.wallpaper;
   document.documentElement.style.colorScheme = normalized.theme;
+  if (normalized.wallpaper === 'custom' && normalized.wallpaperImage) {
+    document.documentElement.style.setProperty('--wallpaper-bg', `url('${normalized.wallpaperImage}') center/cover no-repeat fixed`);
+  } else {
+    document.documentElement.style.removeProperty('--wallpaper-bg');
+  }
   return normalized;
 }
 

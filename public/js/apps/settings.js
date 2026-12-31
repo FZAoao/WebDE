@@ -45,6 +45,14 @@ function mount(container, ctx) {
                 </button>
               `).join('')}
             </div>
+            <div class="setting-block custom-wallpaper-input" style="margin-top:12px;${prefs.wallpaper === 'custom' ? '' : 'display:none;'}">
+              <div class="setting-label">
+                <strong>自定义图片 URL</strong>
+                <p>输入图片地址，支持 http/https 或 data URL。</p>
+              </div>
+              <input type="text" class="ui-input" id="custom-wallpaper-url" value="${escapeHtml(prefs.wallpaperImage || '')}" placeholder="https://example.com/wallpaper.jpg">
+              <button type="button" class="tool-btn" data-action="apply-custom-wallpaper" style="margin-top:8px;">应用</button>
+            </div>
           </div>
         </section>
 
@@ -98,6 +106,10 @@ function mount(container, ctx) {
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', active ? 'true' : 'false');
     }
+    const customInput = container.querySelector('.custom-wallpaper-input');
+    if (customInput) customInput.style.display = nextPrefs.wallpaper === 'custom' ? '' : 'none';
+    const urlInput = container.querySelector('#custom-wallpaper-url');
+    if (urlInput && nextPrefs.wallpaperImage) urlInput.value = nextPrefs.wallpaperImage;
   }
 
   function handlePrefsChanged(event) {
@@ -123,7 +135,21 @@ function mount(container, ctx) {
     updateControls(prefs);
     const name = WALLPAPERS.find((item) => item.id === button.dataset.wallpaper)?.name || '';
     if (name) toast(`已更换壁纸：${name}`, 1, 1200);
+    const customInput = container.querySelector('.custom-wallpaper-input');
+    if (customInput) customInput.style.display = button.dataset.wallpaper === 'custom' ? '' : 'none';
   });
+
+  const applyBtn = container.querySelector('[data-action="apply-custom-wallpaper"]');
+  if (applyBtn) {
+    applyBtn.addEventListener('click', () => {
+      const input = container.querySelector('#custom-wallpaper-url');
+      const url = input?.value?.trim() || '';
+      if (!url) { toast('请输入图片 URL', 2, 1500); return; }
+      prefs = savePrefs({ wallpaper: 'custom', wallpaperImage: url });
+      updateControls(prefs);
+      toast('已应用自定义壁纸', 1, 1200);
+    });
+  }
 
   container.querySelector('.settings-actions').addEventListener('click', (event) => {
     const button = event.target.closest('[data-action]');
