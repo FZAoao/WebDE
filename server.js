@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { config } from './lib/config.js';
-import { getSession, login, logout, requireAuth, sessionCookie, clearSessionCookie } from './lib/auth.js';
+import { getSession, login, logout, requireAuth, requireCsrf, sessionCookie, clearSessionCookie, csrfCookie, clearCsrfCookie } from './lib/auth.js';
 import { HttpError, sendJson, sendError, readJsonBody, getClientIp, normalizeError } from './lib/http.js';
 import { getSystemInfo, listProcesses, killProcess } from './lib/system.js';
 import {
@@ -44,19 +44,19 @@ const MIME_TYPES = {
 
 function sessionPayload(req) {
   const session = getSession(req);
-  const base = {
-    authenticated: Boolean(session),
-    hostname: os.hostname(),
-    version: config.version,
-    layui: '2.14.0',
-  };
-  if (!session) return base;
+  if (!session) {
+    return { authenticated: false, version: config.version };
+  }
   return {
-    ...base,
+    authenticated: true,
     user: session.user,
+    csrf: session.csrf,
     home: os.homedir(),
     root: config.root,
     platform: os.platform(),
+    hostname: os.hostname(),
+    version: config.version,
+    layui: '2.14.0',
   };
 }
 
@@ -343,31 +343,37 @@ async function handleApi(req, res, url) {
   if (pathname === '/api/login' && method === 'POST') {
     const body = await readJsonBody(req, 16 * 1024);
     const ip = getClientIp(req);
-    const token = login(body.password, ip);
+    const userAgent = req.headers['user-agent'] || '';
+    const { token, csrf } = login(body.password, ip, userAgent);
+    const secure = req.socket?.encrypted || req.headers['x-forwarded-proto'] === 'https';
     sendJson(res, 200, {
       authenticated: true,
       user: config.user,
-      home: os.homedir(),
-      root: config.root,
-      platform: os.platform(),
-      hostname: os.hostname(),
-      version: config.version,
-      layui: '2.14.0',
+      csrf,
     }, {
-      'Set-Cookie': sessionCookie(req, token),
+      'Set-Cookie': [
+        sessionCookie(req, token),
+        csrfCookie(csrf, secure),
+      ],
     });
     return;
   }
 
   if (pathname === '/api/logout' && method === 'POST') {
+    requireCsrf(req);
     const session = getSession(req);
     if (session) closeTerminalsForToken(session.token, '已退出登录，终端连接已关闭');
     logout(req);
-    sendJson(res, 200, { ok: true }, { 'Set-Cookie': clearSessionCookie() });
+    const secure = req.socket?.encrypted || req.headers['x-forwarded-proto'] === 'https';
+    sendJson(res, 200, { ok: true }, { 'Set-Cookie': [clearSessionCookie(), clearCsrfCookie()] });
     return;
   }
 
   requireAuth(req);
+
+  if (method === 'POST') {
+    requireCsrf(req);
+  }
 
   if (pathname === '/api/system' && method === 'GET') {
     sendJson(res, 200, getSystemInfo());

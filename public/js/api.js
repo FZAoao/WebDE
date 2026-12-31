@@ -6,6 +6,8 @@ export class ApiError extends Error {
   }
 }
 
+let csrfToken = '';
+
 async function request(method, url, body, { signal, skipAuthEvent = false } = {}) {
   const options = {
     method,
@@ -13,6 +15,7 @@ async function request(method, url, body, { signal, skipAuthEvent = false } = {}
     headers: { Accept: 'application/json' },
     signal,
   };
+  if (csrfToken) options.headers['X-CSRF-Token'] = csrfToken;
   if (body !== undefined) {
     options.headers['Content-Type'] = 'application/json';
     options.body = JSON.stringify(body);
@@ -47,14 +50,20 @@ async function request(method, url, body, { signal, skipAuthEvent = false } = {}
 }
 
 export const api = {
-  session() {
-    return request('GET', '/api/session', undefined, { skipAuthEvent: true });
+  async session() {
+    const payload = await request('GET', '/api/session', undefined, { skipAuthEvent: true });
+    csrfToken = payload?.csrf || '';
+    return payload;
   },
-  login(password) {
-    return request('POST', '/api/login', { password }, { skipAuthEvent: true });
+  async login(password) {
+    const payload = await request('POST', '/api/login', { password }, { skipAuthEvent: true });
+    csrfToken = payload?.csrf || '';
+    return payload;
   },
-  logout() {
-    return request('POST', '/api/logout', undefined, { skipAuthEvent: true });
+  async logout() {
+    const payload = await request('POST', '/api/logout', undefined, { skipAuthEvent: true });
+    csrfToken = '';
+    return payload;
   },
   system() {
     return request('GET', '/api/system');
