@@ -9,18 +9,18 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
-  --accent: #16baaa;
-  --accent-hover: #1fd3c0;
-  --accent-soft: rgba(22, 186, 170, 0.15);
-  --accent-text: #5fe3d2;
-  --danger: #ff5c6c;
-  --danger-soft: rgba(255, 92, 108, 0.14);
-  --warn: #f6b84b;
-  --warn-soft: rgba(246, 184, 75, 0.14);
-  --ok: #4cd07d;
-  --ok-soft: rgba(76, 208, 125, 0.14);
-  --info: #6ea8ff;
-  --info-soft: rgba(110, 168, 255, 0.14);
+  --accent: #4285F4;
+  --accent-hover: #5a95f5;
+  --accent-soft: rgba(66, 133, 244, 0.15);
+  --accent-text: #7baaf7;
+  --danger: #EA4335;
+  --danger-soft: rgba(234, 67, 53, 0.14);
+  --warn: #FBBC05;
+  --warn-soft: rgba(251, 188, 5, 0.14);
+  --ok: #34A853;
+  --ok-soft: rgba(52, 168, 83, 0.14);
+  --info: #4285F4;
+  --info-soft: rgba(66, 133, 244, 0.14);
   --transition: 160ms ease;
 
   --bg: #0b1018;
@@ -38,7 +38,7 @@
   --text-dim: #9aa8bd;
   --text-muted: #6f7f96;
   --hover: rgba(255, 255, 255, 0.06);
-  --active: rgba(22, 186, 170, 0.17);
+  --active: rgba(66, 133, 244, 0.17);
   --topbar-bg: rgba(9, 15, 25, 0.76);
   --menu-bg: rgba(17, 25, 40, 0.97);
   --shadow: 0 24px 70px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
@@ -72,19 +72,19 @@ html[data-theme="light"] {
   --text-dim: #52617a;
   --text-muted: #7b8aa0;
   --hover: rgba(15, 30, 60, 0.05);
-  --active: rgba(14, 159, 146, 0.12);
-  --accent: #0e9f92;
-  --accent-hover: #0b8a7f;
-  --accent-soft: rgba(14, 159, 146, 0.12);
-  --accent-text: #0b7f75;
-  --danger: #e3475b;
-  --danger-soft: rgba(227, 71, 91, 0.1);
-  --warn: #d18f16;
-  --warn-soft: rgba(209, 143, 22, 0.12);
-  --ok: #1d9e56;
-  --ok-soft: rgba(29, 158, 86, 0.12);
-  --info: #3576e0;
-  --info-soft: rgba(53, 118, 224, 0.1);
+  --active: rgba(66, 133, 244, 0.12);
+  --accent: #4285F4;
+  --accent-hover: #3367d6;
+  --accent-soft: rgba(66, 133, 244, 0.12);
+  --accent-text: #3367d6;
+  --danger: #EA4335;
+  --danger-soft: rgba(234, 67, 53, 0.1);
+  --warn: #FBBC05;
+  --warn-soft: rgba(251, 188, 5, 0.12);
+  --ok: #34A853;
+  --ok-soft: rgba(52, 168, 83, 0.12);
+  --info: #4285F4;
+  --info-soft: rgba(66, 133, 244, 0.1);
   --topbar-bg: rgba(255, 255, 255, 0.78);
   --menu-bg: rgba(255, 255, 255, 0.98);
   --shadow: 0 24px 60px rgba(20, 40, 80, 0.18), 0 2px 8px rgba(20, 40, 80, 0.1);
@@ -100,34 +100,34 @@ html[data-theme="light"] {
 
 :root {
   --wp-aurora:
-    radial-gradient(900px 560px at 12% 10%, rgba(56, 217, 169, 0.38), transparent 62%),
-    radial-gradient(820px 600px at 88% 8%, rgba(138, 92, 246, 0.42), transparent 60%),
-    radial-gradient(760px 620px at 68% 96%, rgba(20, 144, 196, 0.4), transparent 64%),
-    linear-gradient(140deg, #081120 0%, #10233f 46%, #0d3540 100%);
+    radial-gradient(900px 560px at 12% 10%, rgba(66, 133, 244, 0.42), transparent 62%),
+    radial-gradient(820px 600px at 88% 8%, rgba(234, 67, 53, 0.38), transparent 60%),
+    radial-gradient(760px 620px at 68% 96%, rgba(251, 188, 5, 0.36), transparent 64%),
+    linear-gradient(140deg, #0b1a3a 0%, #1a2f5c 46%, #0d3b2f 100%);
   --wp-midnight:
     radial-gradient(1.5px 1.5px at 18% 22%, rgba(255, 255, 255, 0.72), transparent 100%),
     radial-gradient(1px 1px at 72% 14%, rgba(255, 255, 255, 0.6), transparent 100%),
     radial-gradient(1.5px 1.5px at 84% 62%, rgba(255, 255, 255, 0.5), transparent 100%),
     radial-gradient(1px 1px at 32% 72%, rgba(255, 255, 255, 0.45), transparent 100%),
     radial-gradient(1px 1px at 56% 42%, rgba(255, 255, 255, 0.5), transparent 100%),
-    radial-gradient(900px 620px at 78% 88%, rgba(66, 99, 245, 0.28), transparent 66%),
-    linear-gradient(160deg, #040812 0%, #0a1228 52%, #111d3b 100%);
+    radial-gradient(900px 620px at 78% 88%, rgba(66, 133, 244, 0.32), transparent 66%),
+    linear-gradient(160deg, #040812 0%, #0a1a3a 52%, #112b25 100%);
   --wp-sunset:
-    radial-gradient(820px 560px at 82% 18%, rgba(255, 190, 110, 0.45), transparent 62%),
-    radial-gradient(760px 640px at 14% 86%, rgba(126, 60, 160, 0.5), transparent 64%),
-    linear-gradient(150deg, #261338 0%, #66264f 36%, #bf5347 68%, #ee9f5c 100%);
+    radial-gradient(820px 560px at 82% 18%, rgba(251, 188, 5, 0.45), transparent 62%),
+    radial-gradient(760px 640px at 14% 86%, rgba(234, 67, 53, 0.5), transparent 64%),
+    linear-gradient(150deg, #2a1f0a 0%, #5c3a1a 36%, #7a3a2a 68%, #a07a2a 100%);
   --wp-forest:
-    radial-gradient(820px 600px at 20% 18%, rgba(104, 214, 140, 0.28), transparent 62%),
-    radial-gradient(760px 640px at 84% 88%, rgba(15, 120, 110, 0.42), transparent 64%),
-    linear-gradient(155deg, #041b12 0%, #0b3827 46%, #155139 72%, #1b6238 100%);
+    radial-gradient(820px 600px at 20% 18%, rgba(52, 168, 83, 0.32), transparent 62%),
+    radial-gradient(760px 640px at 84% 88%, rgba(66, 133, 244, 0.42), transparent 64%),
+    linear-gradient(155deg, #041a12 0%, #0b3a25 46%, #155a3a 72%, #1b6a38 100%);
   --wp-ocean:
-    radial-gradient(840px 580px at 18% 14%, rgba(82, 200, 230, 0.32), transparent 62%),
-    radial-gradient(760px 620px at 84% 90%, rgba(28, 92, 190, 0.48), transparent 64%),
-    linear-gradient(150deg, #031625 0%, #083852 44%, #0b5c74 76%, #128b93 100%);
+    radial-gradient(840px 580px at 18% 14%, rgba(66, 133, 244, 0.32), transparent 62%),
+    radial-gradient(760px 620px at 84% 90%, rgba(251, 188, 5, 0.48), transparent 64%),
+    linear-gradient(150deg, #031625 0%, #08385a 44%, #0b5c7a 76%, #128b93 100%);
   --wp-dawn:
-    radial-gradient(860px 560px at 78% 16%, rgba(255, 224, 190, 0.5), transparent 62%),
-    radial-gradient(720px 600px at 16% 84%, rgba(126, 146, 210, 0.42), transparent 64%),
-    linear-gradient(160deg, #26314e 0%, #666e97 40%, #c4a4a1 70%, #f1cfae 100%);
+    radial-gradient(860px 560px at 78% 16%, rgba(251, 188, 5, 0.45), transparent 62%),
+    radial-gradient(720px 600px at 16% 84%, rgba(234, 67, 53, 0.42), transparent 64%),
+    linear-gradient(160deg, #1a2f5c 0%, #3a4a7a 40%, #7a6a8a 70%, #a08a6a 100%);
   --wallpaper-bg: var(--wp-aurora);
 }
 
