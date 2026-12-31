@@ -36,21 +36,21 @@ const LOGIN_MODES = {
     subtitle: '请输入访问密码以进入服务器面板',
     action: '登录',
     busy: '正在登录...',
-    avatar: 'layui-icon-user',
+    avatar: 'person',
   },
   lock: {
     title: '会话已锁定',
     subtitle: '输入访问密码以解锁桌面',
     action: '解锁',
     busy: '正在解锁...',
-    avatar: 'layui-icon-lock',
+    avatar: 'lock',
   },
   expired: {
     title: '会话已过期',
     subtitle: '请重新验证身份以继续使用面板',
     action: '重新登录',
     busy: '正在验证...',
-    avatar: 'layui-icon-password',
+    avatar: 'lock',
   },
 };
 
@@ -114,7 +114,7 @@ function showLogin(mode = 'login') {
   loginTitle.textContent = config.title;
   loginSubtitle.textContent = `${username}@${hostname} · ${config.subtitle}`;
   loginSubmitText.textContent = config.action;
-  loginAvatarEl.innerHTML = `<i class="layui-icon ${config.avatar}" aria-hidden="true"></i>`;
+  loginAvatarEl.innerHTML = `<i class="material-icons" aria-hidden="true">${config.avatar}</i>`;
   loginHostnameEl.textContent = hostname;
   loginHostEl.textContent = hostname;
   loginUsernameEl.textContent = username;
@@ -123,7 +123,7 @@ function showLogin(mode = 'login') {
 
   loginPassword.value = '';
   loginPassword.type = 'password';
-  loginToggle.innerHTML = '<i class="layui-icon layui-icon-eye-invisible" aria-hidden="true"></i>';
+  loginToggle.innerHTML = '<i class="material-icons" aria-hidden="true">visibility_off</i>';
   loginToggle.title = '显示密码';
   loginToggle.setAttribute('aria-label', '显示密码');
   clearLoginError();
@@ -179,7 +179,8 @@ function showBootError(message) {
   bootStatus.textContent = '';
   bootStatus.classList.add('error');
   const icon = document.createElement('i');
-  icon.className = 'layui-icon layui-icon-face-cry';
+  icon.className = 'material-icons';
+  icon.textContent = 'sentiment_dissatisfied';
   icon.setAttribute('aria-hidden', 'true');
   const text = document.createElement('span');
   text.textContent = message;
@@ -244,7 +245,7 @@ loginForm.addEventListener('submit', async (event) => {
 loginToggle.addEventListener('click', () => {
   const showing = loginPassword.type === 'text';
   loginPassword.type = showing ? 'password' : 'text';
-  loginToggle.innerHTML = `<i class="layui-icon ${showing ? 'layui-icon-eye-invisible' : 'layui-icon-eye'}" aria-hidden="true"></i>`;
+  loginToggle.innerHTML = `<i class="material-icons" aria-hidden="true">${showing ? 'visibility_off' : 'visibility'}</i>`;
   const label = showing ? '显示密码' : '隐藏密码';
   loginToggle.title = label;
   loginToggle.setAttribute('aria-label', label);

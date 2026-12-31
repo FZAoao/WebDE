@@ -82,7 +82,7 @@ function mount(container, ctx) {
           ${QUICK_COMMANDS.map((cmd) => `<button type="button" class="term-chip" data-cmd="${escapeHtml(cmd)}">${escapeHtml(cmd)}</button>`).join('')}
         </div>
         <button type="button" class="term-clear" title="清屏 (Ctrl+L)" aria-label="清屏">
-          <i class="layui-icon layui-icon-clear" aria-hidden="true"></i>
+          <i class="material-icons" aria-hidden="true">clear</i>
           <span>清屏</span>
         </button>
       </div>
@@ -364,7 +364,7 @@ export default {
   id: 'terminal',
   name: '终端',
   description: '在服务器上执行 Shell 命令',
-  icon: 'layui-icon-console',
+  icon: 'terminal',
   color: '#63d68a',
   defaultSize: { width: 820, height: 520 },
   minSize: { width: 420, height: 260 },

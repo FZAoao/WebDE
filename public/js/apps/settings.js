@@ -11,7 +11,7 @@ function mount(container, ctx) {
     <div class="settings-app">
       <div class="settings-scroll">
         <div class="settings-hero">
-          <div class="settings-avatar"><i class="layui-icon layui-icon-user" aria-hidden="true"></i></div>
+          <div class="settings-avatar"><i class="material-icons" aria-hidden="true">person</i></div>
           <div>
             <h2>${escapeHtml(session.user || '用户')}@${escapeHtml(session.hostname || 'server')}</h2>
             <p>个性化你的 WebDE 桌面外观与会话</p>
@@ -19,7 +19,7 @@ function mount(container, ctx) {
         </div>
 
         <section class="settings-section">
-          <h3><i class="layui-icon layui-icon-theme" aria-hidden="true"></i>外观</h3>
+          <h3><i class="material-icons" aria-hidden="true">palette</i>外观</h3>
           <div class="setting-block">
             <div class="setting-label">
               <strong>主题模式</strong>
@@ -49,7 +49,7 @@ function mount(container, ctx) {
         </section>
 
         <section class="settings-section">
-          <h3><i class="layui-icon layui-icon-username" aria-hidden="true"></i>会话与账户</h3>
+          <h3><i class="material-icons" aria-hidden="true">account_circle</i>会话与账户</h3>
           <div class="settings-account">
             <div><span>当前用户</span><strong>${escapeHtml(session.user || '-')}</strong></div>
             <div><span>主机名</span><strong>${escapeHtml(session.hostname || '-')}</strong></div>
@@ -58,16 +58,16 @@ function mount(container, ctx) {
           </div>
           <div class="settings-actions">
             <button type="button" class="tool-btn" data-action="lock">
-              <i class="layui-icon layui-icon-lock" aria-hidden="true"></i><span>锁定屏幕</span>
+              <i class="material-icons" aria-hidden="true">lock</i><span>锁定屏幕</span>
             </button>
             <button type="button" class="tool-btn danger" data-action="logout">
-              <i class="layui-icon layui-icon-logout" aria-hidden="true"></i><span>退出登录</span>
+              <i class="material-icons" aria-hidden="true">logout</i><span>退出登录</span>
             </button>
           </div>
         </section>
 
         <section class="settings-section settings-about">
-          <h3><i class="layui-icon layui-icon-about" aria-hidden="true"></i>关于</h3>
+          <h3><i class="material-icons" aria-hidden="true">info</i>关于</h3>
           <p>WebDE v${escapeHtml(session.version || '1.0.0')} · 基于 LayUI ${escapeHtml(session.layui || '2.14.0')} 构建的 Web 服务器面板。</p>
           <p class="settings-shortcuts">快捷键：<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> 打开终端，<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>L</kbd> 锁定屏幕。</p>
         </section>
@@ -150,7 +150,7 @@ export default {
   id: 'settings',
   name: '设置',
   description: '调整主题、壁纸与会话选项',
-  icon: 'layui-icon-set',
+  icon: 'settings',
   color: '#9aa7b8',
   singleton: true,
   defaultSize: { width: 820, height: 620 },

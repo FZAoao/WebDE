@@ -32,13 +32,13 @@ function mount(container, ctx) {
   let destroyed = false;
 
   const shortcutCandidates = [
-    { label: '根目录', path: root, icon: 'layui-icon-home' },
-    { label: home === root ? '主目录' : `~ ${basename(home)}`, path: home, icon: 'layui-icon-user' },
-    { label: 'etc', path: joinPath(root, 'etc'), icon: 'layui-icon-set-sm' },
-    { label: 'var/log', path: joinPath(root, 'var/log'), icon: 'layui-icon-log' },
-    { label: 'tmp', path: joinPath(root, 'tmp'), icon: 'layui-icon-file' },
-    { label: 'home', path: joinPath(root, 'home'), icon: 'layui-icon-friends' },
-    { label: 'opt', path: joinPath(root, 'opt'), icon: 'layui-icon-component' },
+    { label: '根目录', path: root, icon: 'home' },
+    { label: home === root ? '主目录' : `~ ${basename(home)}`, path: home, icon: 'person' },
+    { label: 'etc', path: joinPath(root, 'etc'), icon: 'settings' },
+    { label: 'var/log', path: joinPath(root, 'var/log'), icon: 'article' },
+    { label: 'tmp', path: joinPath(root, 'tmp'), icon: 'insert_drive_file' },
+    { label: 'home', path: joinPath(root, 'home'), icon: 'group' },
+    { label: 'opt', path: joinPath(root, 'opt'), icon: 'widgets' },
   ];
   const shortcuts = [];
   for (const item of shortcutCandidates) {
@@ -54,7 +54,7 @@ function mount(container, ctx) {
         <div class="fm-shortcuts">
           ${shortcuts.map((item) => `
             <button type="button" class="fm-shortcut" data-path="${escapeHtml(item.path)}" title="${escapeHtml(item.path)}">
-              <i class="layui-icon ${item.icon}" aria-hidden="true"></i>
+              <i class="material-icons" aria-hidden="true">${item.icon}</i>
               <span>${escapeHtml(item.label)}</span>
             </button>
           `).join('')}
@@ -63,26 +63,26 @@ function mount(container, ctx) {
       <section class="fm-main">
         <div class="fm-toolbar">
           <div class="fm-nav">
-            <button type="button" class="icon-btn" data-action="back" title="后退" aria-label="后退"><i class="layui-icon layui-icon-left"></i></button>
-            <button type="button" class="icon-btn" data-action="forward" title="前进" aria-label="前进"><i class="layui-icon layui-icon-right"></i></button>
-            <button type="button" class="icon-btn" data-action="up" title="上一级" aria-label="上一级"><i class="layui-icon layui-icon-up"></i></button>
-            <button type="button" class="icon-btn" data-action="refresh" title="刷新" aria-label="刷新"><i class="layui-icon layui-icon-refresh"></i></button>
+            <button type="button" class="icon-btn" data-action="back" title="后退" aria-label="后退"><i class="material-icons">arrow_back</i></button>
+            <button type="button" class="icon-btn" data-action="forward" title="前进" aria-label="前进"><i class="material-icons">arrow_forward</i></button>
+            <button type="button" class="icon-btn" data-action="up" title="上一级" aria-label="上一级"><i class="material-icons">arrow_upward</i></button>
+            <button type="button" class="icon-btn" data-action="refresh" title="刷新" aria-label="刷新"><i class="material-icons">refresh</i></button>
           </div>
           <div class="fm-pathbar">
-            <i class="layui-icon layui-icon-folder-open fm-path-icon" aria-hidden="true"></i>
+            <i class="material-icons fm-path-icon" aria-hidden="true">folder_open</i>
             <div class="fm-breadcrumb" role="navigation" aria-label="当前路径"></div>
-            <button type="button" class="icon-btn fm-goto" data-action="goto" title="跳转到路径" aria-label="跳转到路径"><i class="layui-icon layui-icon-edit"></i></button>
+            <button type="button" class="icon-btn fm-goto" data-action="goto" title="跳转到路径" aria-label="跳转到路径"><i class="material-icons">edit</i></button>
           </div>
           <label class="fm-search">
-            <i class="layui-icon layui-icon-search" aria-hidden="true"></i>
+            <i class="material-icons" aria-hidden="true">search</i>
             <input class="fm-filter" type="search" placeholder="过滤当前目录" autocomplete="off" spellcheck="false" aria-label="过滤当前目录">
           </label>
           <div class="fm-actions">
-            <button type="button" class="icon-btn" data-action="hidden" title="隐藏以点开头的文件" aria-label="切换隐藏文件" aria-pressed="true"><i class="layui-icon layui-icon-eye"></i></button>
-            <button type="button" class="icon-btn" data-action="new-folder" title="新建文件夹" aria-label="新建文件夹"><i class="layui-icon layui-icon-add-1"></i></button>
-            <button type="button" class="icon-btn" data-action="new-file" title="新建文件" aria-label="新建文件"><i class="layui-icon layui-icon-file-b"></i></button>
-            <button type="button" class="icon-btn" data-action="upload" title="上传文件" aria-label="上传文件"><i class="layui-icon layui-icon-upload"></i></button>
-            <button type="button" class="icon-btn" data-action="terminal" title="在终端中打开" aria-label="在终端中打开"><i class="layui-icon layui-icon-console"></i></button>
+            <button type="button" class="icon-btn" data-action="hidden" title="隐藏以点开头的文件" aria-label="切换隐藏文件" aria-pressed="true"><i class="material-icons">visibility</i></button>
+            <button type="button" class="icon-btn" data-action="new-folder" title="新建文件夹" aria-label="新建文件夹"><i class="material-icons">add</i></button>
+            <button type="button" class="icon-btn" data-action="new-file" title="新建文件" aria-label="新建文件"><i class="material-icons">description</i></button>
+            <button type="button" class="icon-btn" data-action="upload" title="上传文件" aria-label="上传文件"><i class="material-icons">upload</i></button>
+            <button type="button" class="icon-btn" data-action="terminal" title="在终端中打开" aria-label="在终端中打开"><i class="material-icons">terminal</i></button>
           </div>
         </div>
         <div class="fm-table-head" aria-hidden="true">
@@ -94,7 +94,7 @@ function mount(container, ctx) {
         </div>
         <div class="fm-list" tabindex="0" role="listbox" aria-label="文件列表"></div>
         <div class="fm-drop" aria-hidden="true">
-          <i class="layui-icon layui-icon-upload-drag"></i>
+          <i class="material-icons">upload_file</i>
           <span>松开鼠标上传文件到当前目录</span>
         </div>
         <footer class="fm-status">
@@ -166,25 +166,25 @@ function mount(container, ctx) {
     if (visible.length === 0) {
       listEl.innerHTML = `
         <div class="fm-empty">
-          <i class="layui-icon ${entries.length ? 'layui-icon-search' : 'layui-icon-folder-open'}"></i>
+          <i class="material-icons">${entries.length ? 'search' : 'folder_open'}</i>
           <p>${entries.length ? '没有匹配的项目' : '此目录为空'}</p>
         </div>
       `;
     } else {
       listEl.innerHTML = visible.map((entry) => {
         const visual = fileVisual(entry);
-        const openIcon = entry.isDir ? 'layui-icon-right' : isImageFile(entry.name) ? 'layui-icon-eye' : 'layui-icon-edit';
+        const openIcon = entry.isDir ? 'arrow_forward' : isImageFile(entry.name) ? 'visibility' : 'edit';
         const openTitle = entry.isDir ? '打开' : isImageFile(entry.name) ? '预览图片' : isProbablyText(entry.name) ? '用编辑器打开' : '下载';
         const downloadButton = entry.isDir ? '' : `
           <button type="button" class="row-btn" data-row-action="download" title="下载" aria-label="下载 ${escapeHtml(entry.name)}">
-            <i class="layui-icon layui-icon-download-circle"></i>
+            <i class="material-icons">download</i>
           </button>
         `;
-        const linkMark = entry.isSymlink ? `<i class="layui-icon layui-icon-link fm-link-mark" title="符号链接${entry.broken ? '（目标不存在）' : ''}"></i>` : '';
+        const linkMark = entry.isSymlink ? `<i class="material-icons fm-link-mark" title="符号链接${entry.broken ? '（目标不存在）' : ''}">link</i>` : '';
         return `
           <div class="fm-row${entry.broken ? ' broken' : ''}" data-name="${escapeHtml(entry.name)}" tabindex="0" role="option" aria-selected="false">
             <span class="fm-col-name">
-              <i class="layui-icon ${visual.icon} fm-file-icon ${visual.cls}" aria-hidden="true"></i>
+              <i class="material-icons fm-file-icon ${visual.cls}" aria-hidden="true">${visual.icon}</i>
               <span class="fm-name">${escapeHtml(entry.name)}</span>
               ${linkMark}
             </span>
@@ -193,14 +193,14 @@ function mount(container, ctx) {
             <span class="fm-col-mode">${escapeHtml(entry.mode || '-')}</span>
             <span class="fm-col-actions">
               <button type="button" class="row-btn" data-row-action="open" title="${openTitle}" aria-label="${openTitle} ${escapeHtml(entry.name)}">
-                <i class="layui-icon ${openIcon}"></i>
+                <i class="material-icons">${openIcon}</i>
               </button>
               ${downloadButton}
               <button type="button" class="row-btn" data-row-action="rename" title="重命名" aria-label="重命名 ${escapeHtml(entry.name)}">
-                <i class="layui-icon layui-icon-edit"></i>
+                <i class="material-icons">edit</i>
               </button>
               <button type="button" class="row-btn danger" data-row-action="delete" title="删除" aria-label="删除 ${escapeHtml(entry.name)}">
-                <i class="layui-icon layui-icon-delete"></i>
+                <i class="material-icons">delete</i>
               </button>
             </span>
           </div>
@@ -507,7 +507,7 @@ function mount(container, ctx) {
     showHidden = !showHidden;
     hiddenBtn.setAttribute('aria-pressed', showHidden ? 'true' : 'false');
     hiddenBtn.title = showHidden ? '隐藏以点开头的文件' : '显示以点开头的文件';
-    hiddenBtn.querySelector('i').className = `layui-icon ${showHidden ? 'layui-icon-eye' : 'layui-icon-eye-invisible'}`;
+    const _hi = hiddenBtn.querySelector('i'); _hi.className = 'material-icons'; _hi.textContent = showHidden ? 'visibility' : 'visibility_off';
     renderList();
   });
 
@@ -583,7 +583,7 @@ export default {
   id: 'files',
   name: '文件管理',
   description: '浏览、编辑与管理服务器文件',
-  icon: 'layui-icon-folder',
+  icon: 'folder',
   color: '#f6c453',
   defaultSize: { width: 980, height: 600 },
   minSize: { width: 420, height: 300 },

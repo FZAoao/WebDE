@@ -51,7 +51,7 @@ export function initDesktop({ session, onLock, onLogout }) {
   });
 
   function appTile(app) {
-    return `<span class="app-tile" style="--app-color:${app.color || '#6ea8ff'}"><i class="layui-icon ${app.icon}" aria-hidden="true"></i></span>`;
+    return `<span class="app-tile" style="--app-color:${app.color || '#6ea8ff'}"><i class="material-icons" aria-hidden="true">${app.icon}</i></span>`;
   }
 
   function launch(appId, args) {
@@ -65,7 +65,7 @@ export function initDesktop({ session, onLock, onLogout }) {
   const quickApps = ['files', 'terminal', 'monitor'];
   quickLaunchEl.innerHTML = quickApps.map((id) => {
     const app = APPS[id];
-    return `<button type="button" class="quick-btn" data-app="${escapeHtml(id)}" title="${escapeHtml(app.name)}" aria-label="${escapeHtml(app.name)}"><i class="layui-icon ${app.icon}" style="color:${app.color}" aria-hidden="true"></i></button>`;
+    return `<button type="button" class="quick-btn" data-app="${escapeHtml(id)}" title="${escapeHtml(app.name)}" aria-label="${escapeHtml(app.name)}"><i class="material-icons" style="color:${app.color}" aria-hidden="true">${app.icon}</i></button>`;
   }).join('');
   quickLaunchEl.addEventListener('click', (event) => {
     const button = event.target.closest('[data-app]');
@@ -198,11 +198,11 @@ export function initDesktop({ session, onLock, onLogout }) {
       <div><strong>${escapeHtml(userName)}</strong><small>${escapeHtml(hostName)}</small></div>
     </div>
     <div class="tray-menu-list">
-      <button type="button" data-tray-action="settings"><i class="layui-icon layui-icon-set" aria-hidden="true"></i>设置</button>
-      <button type="button" data-tray-action="server"><i class="layui-icon layui-icon-engine" aria-hidden="true"></i>服务器信息</button>
+      <button type="button" data-tray-action="settings"><i class="material-icons" aria-hidden="true">settings</i>设置</button>
+      <button type="button" data-tray-action="server"><i class="material-icons" aria-hidden="true">settings</i>服务器信息</button>
       <div class="menu-sep" role="separator"></div>
-      <button type="button" data-tray-action="lock"><i class="layui-icon layui-icon-lock" aria-hidden="true"></i>锁定屏幕</button>
-      <button type="button" data-tray-action="logout" class="danger"><i class="layui-icon layui-icon-logout" aria-hidden="true"></i>退出登录</button>
+      <button type="button" data-tray-action="lock"><i class="material-icons" aria-hidden="true">lock</i>锁定屏幕</button>
+      <button type="button" data-tray-action="logout" class="danger"><i class="material-icons" aria-hidden="true">logout</i>退出登录</button>
     </div>
   `;
 
@@ -241,16 +241,16 @@ export function initDesktop({ session, onLock, onLogout }) {
 
   function showContextMenu(x, y) {
     const items = [
-      { action: 'terminal', label: '打开终端', icon: 'layui-icon-console' },
-      { action: 'files', label: '打开文件管理', icon: 'layui-icon-folder' },
-      { action: 'monitor', label: '系统监视器', icon: 'layui-icon-chart-screen' },
+      { action: 'terminal', label: '打开终端', icon: 'terminal' },
+      { action: 'files', label: '打开文件管理', icon: 'folder' },
+      { action: 'monitor', label: '系统监视器', icon: 'monitor_heart' },
       { separator: true },
-      { action: 'server', label: '服务器信息', icon: 'layui-icon-engine' },
-      { action: 'settings', label: '更换壁纸与设置', icon: 'layui-icon-set' },
+      { action: 'server', label: '服务器信息', icon: 'settings' },
+      { action: 'settings', label: '更换壁纸与设置', icon: 'settings' },
     ];
     contextMenu.innerHTML = items.map((item) => {
       if (item.separator) return '<div class="menu-sep" role="separator"></div>';
-      return `<button type="button" data-context-action="${item.action}"><i class="layui-icon ${item.icon}" aria-hidden="true"></i>${escapeHtml(item.label)}</button>`;
+      return `<button type="button" data-context-action="${item.action}"><i class="material-icons" aria-hidden="true">${item.icon}</i>${escapeHtml(item.label)}</button>`;
     }).join('');
     contextMenu.hidden = false;
     const rect = contextMenu.getBoundingClientRect();

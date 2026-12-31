@@ -162,32 +162,32 @@ function mount(container, ctx) {
               <span>自动刷新</span>
             </label>
             <button type="button" class="tool-btn monitor-refresh" title="立即刷新">
-              <i class="layui-icon layui-icon-refresh" aria-hidden="true"></i><span>刷新</span>
+              <i class="material-icons" aria-hidden="true">refresh</i><span>刷新</span>
             </button>
           </div>
         </div>
 
         <div class="stat-grid">
           <div class="stat-card">
-            <div class="stat-card-head"><span>CPU 使用率</span><i class="layui-icon layui-icon-engine" aria-hidden="true"></i></div>
+            <div class="stat-card-head"><span>CPU 使用率</span><i class="material-icons" aria-hidden="true">settings</i></div>
             <div class="stat-value"><span data-stat="cpuPercent">--</span><small>%</small></div>
             <div class="meter"><span data-meter="cpu"></span></div>
             <div class="stat-sub" data-stat="cpuSub">--</div>
           </div>
           <div class="stat-card">
-            <div class="stat-card-head"><span>内存使用</span><i class="layui-icon layui-icon-chart" aria-hidden="true"></i></div>
+            <div class="stat-card-head"><span>内存使用</span><i class="material-icons" aria-hidden="true">bar_chart</i></div>
             <div class="stat-value"><span data-stat="memUsed">--</span></div>
             <div class="meter"><span data-meter="mem"></span></div>
             <div class="stat-sub" data-stat="memSub">--</div>
           </div>
           <div class="stat-card">
-            <div class="stat-card-head"><span>根磁盘</span><i class="layui-icon layui-icon-component" aria-hidden="true"></i></div>
+            <div class="stat-card-head"><span>根磁盘</span><i class="material-icons" aria-hidden="true">widgets</i></div>
             <div class="stat-value"><span data-stat="diskPercent">--</span><small>%</small></div>
             <div class="meter"><span data-meter="disk"></span></div>
             <div class="stat-sub" data-stat="diskSub">--</div>
           </div>
           <div class="stat-card">
-            <div class="stat-card-head"><span>系统负载</span><i class="layui-icon layui-icon-chart-screen" aria-hidden="true"></i></div>
+            <div class="stat-card-head"><span>系统负载</span><i class="material-icons" aria-hidden="true">monitor_heart</i></div>
             <div class="stat-value"><span data-stat="load1">--</span></div>
             <div class="stat-sub" data-stat="loadSub">--</div>
             <div class="stat-sub stat-sub-secondary" data-stat="uptimeSub">--</div>
@@ -209,7 +209,7 @@ function mount(container, ctx) {
           <div class="proc-toolbar">
             <div class="proc-title">进程 <span class="proc-count">--</span></div>
             <label class="proc-search">
-              <i class="layui-icon layui-icon-search" aria-hidden="true"></i>
+              <i class="material-icons" aria-hidden="true">search</i>
               <input class="proc-filter" type="search" placeholder="搜索 PID / 用户 / 命令" aria-label="搜索进程" autocomplete="off" spellcheck="false">
             </label>
             <label class="proc-sort-wrap">
@@ -358,7 +358,7 @@ function mount(container, ctx) {
           <td class="proc-cmd" title="${escapeHtml(commandText)}">${escapeHtml(commandText)}</td>
           <td class="col-act">
             <button type="button" class="row-btn danger proc-kill" data-pid="${proc.pid}" title="结束进程 (SIGTERM)" aria-label="结束进程 ${proc.pid}">
-              <i class="layui-icon layui-icon-close-fill"></i>
+              <i class="material-icons">close</i>
             </button>
           </td>
         </tr>
@@ -495,7 +495,7 @@ export default {
   id: 'monitor',
   name: '系统监视器',
   description: '实时查看 CPU、内存、磁盘与进程',
-  icon: 'layui-icon-chart-screen',
+  icon: 'monitor_heart',
   color: '#6ea8ff',
   singleton: true,
   defaultSize: { width: 1000, height: 640 },

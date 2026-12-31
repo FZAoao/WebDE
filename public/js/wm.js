@@ -65,13 +65,13 @@ export class WindowManager {
     el.innerHTML = `
       <header class="win-titlebar">
         <div class="win-title">
-          <i class="layui-icon ${app.icon}" style="color:${color}" aria-hidden="true"></i>
+          <i class="material-icons" style="color:${color}" aria-hidden="true">${app.icon}</i>
           <span class="win-title-text">${escapeHtml(app.name)}</span>
         </div>
         <div class="win-actions">
-          <button type="button" class="win-btn win-min" title="最小化" aria-label="最小化"><i class="layui-icon layui-icon-subtraction"></i></button>
-          <button type="button" class="win-btn win-max" title="最大化" aria-label="最大化"><i class="layui-icon layui-icon-screen-full"></i></button>
-          <button type="button" class="win-btn win-close" title="关闭" aria-label="关闭"><i class="layui-icon layui-icon-close"></i></button>
+          <button type="button" class="win-btn win-min" title="最小化" aria-label="最小化"><i class="material-icons">remove</i></button>
+          <button type="button" class="win-btn win-max" title="最大化" aria-label="最大化"><i class="material-icons">fullscreen</i></button>
+          <button type="button" class="win-btn win-close" title="关闭" aria-label="关闭"><i class="material-icons">close</i></button>
         </div>
       </header>
       <div class="win-body"></div>
@@ -90,7 +90,7 @@ export class WindowManager {
     taskEl.dataset.winId = id;
     taskEl.title = app.name;
     taskEl.innerHTML = `
-      <i class="layui-icon ${app.icon}" style="color:${color}" aria-hidden="true"></i>
+      <i class="material-icons" style="color:${color}" aria-hidden="true">${app.icon}</i>
       <span class="task-label">${escapeHtml(app.name)}</span>
       <span class="task-dot" aria-hidden="true"></span>
     `;
@@ -143,7 +143,7 @@ export class WindowManager {
     if (compact) {
       win.maximized = true;
       el.classList.add('maximized');
-      win.maxBtn.querySelector('i').className = 'layui-icon layui-icon-screen-restore';
+      const _i1 = win.maxBtn.querySelector('i'); _i1.className = 'material-icons'; _i1.textContent = 'fullscreen_exit';
       win.maxBtn.title = '还原';
       win.maxBtn.setAttribute('aria-label', '还原');
     } else {
@@ -169,7 +169,7 @@ export class WindowManager {
         }
       } catch (error) {
         console.error(`[WebDE] 挂载应用 ${app.id} 失败:`, error);
-        bodyEl.innerHTML = '<div class="app-error"><i class="layui-icon layui-icon-face-cry"></i><p>应用加载失败</p></div>';
+        bodyEl.innerHTML = '<div class="app-error"><i class="material-icons">sentiment_dissatisfied</i><p>应用加载失败</p></div>';
         toast(error?.message || '应用加载失败', 2);
       }
     }
@@ -408,7 +408,7 @@ export class WindowManager {
       win.el.style.top = `${clamp(rect.top, 0, Math.max(0, layerH - height))}px`;
       win.el.style.width = `${width}px`;
       win.el.style.height = `${height}px`;
-      icon.className = 'layui-icon layui-icon-screen-full';
+      icon.className = 'material-icons'; icon.textContent = 'fullscreen';
       win.maxBtn.title = '最大化';
       win.maxBtn.setAttribute('aria-label', '最大化');
     } else {
@@ -420,7 +420,7 @@ export class WindowManager {
       };
       win.maximized = true;
       win.el.classList.add('maximized');
-      icon.className = 'layui-icon layui-icon-screen-restore';
+      icon.className = 'material-icons'; icon.textContent = 'fullscreen_exit';
       win.maxBtn.title = '还原';
       win.maxBtn.setAttribute('aria-label', '还原');
     }
