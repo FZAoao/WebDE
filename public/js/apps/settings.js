@@ -7,11 +7,13 @@ function mount(container, ctx) {
   let prefs = loadPrefs();
   let destroyed = false;
 
+  const themeIcons = { dark: 'dark_mode', light: 'light_mode' };
+
   container.innerHTML = `
     <div class="settings-app">
       <div class="settings-scroll">
         <div class="settings-hero">
-          <div class="settings-avatar"><i class="material-icons" aria-hidden="true">person</i></div>
+          <div class="settings-avatar"><span class="material-symbols-rounded" aria-hidden="true">person</span></div>
           <div>
             <h2>${escapeHtml(session.user || '用户')}@${escapeHtml(session.hostname || 'server')}</h2>
             <p>个性化你的 WebDE 桌面外观与会话</p>
@@ -19,15 +21,19 @@ function mount(container, ctx) {
         </div>
 
         <section class="settings-section">
-          <h3><i class="material-icons" aria-hidden="true">palette</i>外观</h3>
+          <h3><span class="material-symbols-rounded" aria-hidden="true">palette</span>外观</h3>
           <div class="setting-block">
             <div class="setting-label">
               <strong>主题模式</strong>
               <p>切换深色或浅色界面，立即生效并保存在当前浏览器。</p>
             </div>
-            <div class="layui-form settings-theme-form" lay-filter="settings-theme">
+            <div class="m3-segmented settings-theme-form" role="radiogroup" aria-label="主题模式">
               ${THEMES.map((theme) => `
-                <input type="radio" name="settings-theme" value="${escapeHtml(theme.id)}" title="${escapeHtml(theme.name)}" ${prefs.theme === theme.id ? 'checked' : ''}>
+                <button type="button" class="m3-seg-btn${prefs.theme === theme.id ? ' active' : ''}" role="radio" aria-checked="${prefs.theme === theme.id ? 'true' : 'false'}" data-theme="${escapeHtml(theme.id)}">
+                  <span class="material-symbols-rounded m3-seg-check" aria-hidden="true">check</span>
+                  <span class="material-symbols-rounded m3-seg-icon" aria-hidden="true">${themeIcons[theme.id] || 'contrast'}</span>
+                  <span>${escapeHtml(theme.name)}</span>
+                </button>
               `).join('')}
             </div>
           </div>
@@ -35,7 +41,7 @@ function mount(container, ctx) {
           <div class="setting-block">
             <div class="setting-label">
               <strong>桌面壁纸</strong>
-              <p>选择一款壁纸，登录界面与桌面会同步更换。</p>
+              <p>选择一款 Material You 风格壁纸，登录界面与桌面会同步更换。</p>
             </div>
             <div class="wallpaper-grid" role="group" aria-label="桌面壁纸">
               ${WALLPAPERS.map((wallpaper) => `
@@ -50,14 +56,16 @@ function mount(container, ctx) {
                 <strong>自定义图片 URL</strong>
                 <p>输入图片地址，支持 http/https 或 data URL。</p>
               </div>
-              <input type="text" class="ui-input" id="custom-wallpaper-url" value="${escapeHtml(prefs.wallpaperImage || '')}" placeholder="https://example.com/wallpaper.jpg">
-              <button type="button" class="tool-btn" data-action="apply-custom-wallpaper" style="margin-top:8px;">应用</button>
+              <div class="custom-wp-row">
+                <input type="text" class="ui-input" id="custom-wallpaper-url" value="${escapeHtml(prefs.wallpaperImage || '')}" placeholder="https://example.com/wallpaper.jpg">
+                <button type="button" class="tool-btn primary" data-action="apply-custom-wallpaper">应用</button>
+              </div>
             </div>
           </div>
         </section>
 
         <section class="settings-section">
-          <h3><i class="material-icons" aria-hidden="true">account_circle</i>会话与账户</h3>
+          <h3><span class="material-symbols-rounded" aria-hidden="true">account_circle</span>会话与账户</h3>
           <div class="settings-account">
             <div><span>当前用户</span><strong>${escapeHtml(session.user || '-')}</strong></div>
             <div><span>主机名</span><strong>${escapeHtml(session.hostname || '-')}</strong></div>
@@ -66,17 +74,17 @@ function mount(container, ctx) {
           </div>
           <div class="settings-actions">
             <button type="button" class="tool-btn" data-action="lock">
-              <i class="material-icons" aria-hidden="true">lock</i><span>锁定屏幕</span>
+              <span class="material-symbols-rounded" aria-hidden="true">lock</span><span>锁定屏幕</span>
             </button>
             <button type="button" class="tool-btn danger" data-action="logout">
-              <i class="material-icons" aria-hidden="true">logout</i><span>退出登录</span>
+              <span class="material-symbols-rounded" aria-hidden="true">logout</span><span>退出登录</span>
             </button>
           </div>
         </section>
 
         <section class="settings-section settings-about">
-          <h3><i class="material-icons" aria-hidden="true">info</i>关于</h3>
-          <p>WebDE v${escapeHtml(session.version || '1.0.0')} · 基于 LayUI ${escapeHtml(session.layui || '2.14.0')} 构建的 Web 服务器面板。</p>
+          <h3><span class="material-symbols-rounded" aria-hidden="true">info</span>关于</h3>
+          <p>WebDE v${escapeHtml(session.version || '1.0.0')} · 基于 Google Material Design 3 规范构建的 Web 服务器面板。</p>
           <p class="settings-shortcuts">快捷键：<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> 打开终端，<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>L</kbd> 锁定屏幕。</p>
         </section>
       </div>
@@ -86,20 +94,11 @@ function mount(container, ctx) {
   const themeFormEl = container.querySelector('.settings-theme-form');
   const wallpaperGridEl = container.querySelector('.wallpaper-grid');
 
-  try {
-    window.layui?.form?.render(null, 'settings-theme');
-  } catch (error) {
-    console.warn('[WebDE] LayUI 表单渲染失败，使用原生控件', error);
-  }
-
   function updateControls(nextPrefs) {
-    for (const input of themeFormEl.querySelectorAll('input[name="settings-theme"]')) {
-      input.checked = input.value === nextPrefs.theme;
-    }
-    try {
-      window.layui?.form?.render(null, 'settings-theme');
-    } catch {
-      /* ignore */
+    for (const btn of themeFormEl.querySelectorAll('.m3-seg-btn')) {
+      const active = btn.dataset.theme === nextPrefs.theme;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-checked', active ? 'true' : 'false');
     }
     for (const button of wallpaperGridEl.querySelectorAll('.wp-swatch')) {
       const active = button.dataset.wallpaper === nextPrefs.wallpaper;
@@ -120,12 +119,14 @@ function mount(container, ctx) {
 
   window.addEventListener('webde:prefs-changed', handlePrefsChanged);
 
-  themeFormEl.addEventListener('change', (event) => {
-    const input = event.target.closest('input[name="settings-theme"]');
-    if (!input) return;
-    prefs = savePrefs({ theme: input.value });
+  themeFormEl.addEventListener('click', (event) => {
+    const btn = event.target.closest('.m3-seg-btn');
+    if (!btn) return;
+    const nextTheme = btn.dataset.theme;
+    if (nextTheme === prefs.theme) return;
+    prefs = savePrefs({ theme: nextTheme });
     updateControls(prefs);
-    toast(`已切换为${input.value === 'dark' ? '深色' : '浅色'}主题`, 1, 1200);
+    toast(`已切换为${nextTheme === 'dark' ? '深色' : '浅色'}主题`, 1, 1400);
   });
 
   wallpaperGridEl.addEventListener('click', (event) => {
@@ -134,7 +135,7 @@ function mount(container, ctx) {
     prefs = savePrefs({ wallpaper: button.dataset.wallpaper });
     updateControls(prefs);
     const name = WALLPAPERS.find((item) => item.id === button.dataset.wallpaper)?.name || '';
-    if (name) toast(`已更换壁纸：${name}`, 1, 1200);
+    if (name) toast(`已更换壁纸：${name}`, 1, 1400);
     const customInput = container.querySelector('.custom-wallpaper-input');
     if (customInput) customInput.style.display = button.dataset.wallpaper === 'custom' ? '' : 'none';
   });
@@ -144,10 +145,10 @@ function mount(container, ctx) {
     applyBtn.addEventListener('click', () => {
       const input = container.querySelector('#custom-wallpaper-url');
       const url = input?.value?.trim() || '';
-      if (!url) { toast('请输入图片 URL', 2, 1500); return; }
+      if (!url) { toast('请输入图片 URL', 2, 1800); return; }
       prefs = savePrefs({ wallpaper: 'custom', wallpaperImage: url });
       updateControls(prefs);
-      toast('已应用自定义壁纸', 1, 1200);
+      toast('已应用自定义壁纸', 1, 1400);
     });
   }
 
@@ -177,7 +178,7 @@ export default {
   name: '设置',
   description: '调整主题、壁纸与会话选项',
   icon: 'settings',
-  color: '#9aa7b8',
+  color: '#8AB4F8',
   singleton: true,
   defaultSize: { width: 820, height: 620 },
   minSize: { width: 420, height: 320 },

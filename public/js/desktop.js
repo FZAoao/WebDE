@@ -51,7 +51,22 @@ export function initDesktop({ session, onLock, onLogout }) {
   });
 
   function appTile(app) {
-    return `<span class="app-tile" style="--app-color:${app.color || '#6ea8ff'}"><i class="material-icons" aria-hidden="true">${app.icon}</i></span>`;
+    return `<span class="app-tile" style="--app-color:${app.color || '#4285F4'}"><span class="material-symbols-rounded" aria-hidden="true">${app.icon}</span></span>`;
+  }
+
+  function showMenuEl(el) {
+    clearTimeout(el._closeTimer);
+    el.classList.remove('is-leaving');
+    el.hidden = false;
+  }
+
+  function hideMenuEl(el) {
+    if (el.hidden || el.classList.contains('is-leaving')) return;
+    el.classList.add('is-leaving');
+    el._closeTimer = setTimeout(() => {
+      el.hidden = true;
+      el.classList.remove('is-leaving');
+    }, 150);
   }
 
   function launch(appId, args) {
@@ -65,15 +80,15 @@ export function initDesktop({ session, onLock, onLogout }) {
   const quickApps = ['files', 'terminal', 'monitor'];
   quickLaunchEl.innerHTML = quickApps.map((id) => {
     const app = APPS[id];
-    return `<button type="button" class="quick-btn" data-app="${escapeHtml(id)}" title="${escapeHtml(app.name)}" aria-label="${escapeHtml(app.name)}"><i class="material-icons" style="color:${app.color}" aria-hidden="true">${app.icon}</i></button>`;
+    return `<button type="button" class="quick-btn" data-app="${escapeHtml(id)}" title="${escapeHtml(app.name)}" aria-label="${escapeHtml(app.name)}"><span class="material-symbols-rounded" style="color:${app.color}" aria-hidden="true">${app.icon}</span></button>`;
   }).join('');
   quickLaunchEl.addEventListener('click', (event) => {
     const button = event.target.closest('[data-app]');
     if (button) launch(button.dataset.app);
   });
 
-  desktopIconsEl.innerHTML = APP_LIST.map((app) => `
-    <button type="button" class="desk-icon" data-app="${escapeHtml(app.id)}" title="双击打开 ${escapeHtml(app.name)}">
+  desktopIconsEl.innerHTML = APP_LIST.map((app, index) => `
+    <button type="button" class="desk-icon" data-app="${escapeHtml(app.id)}" style="--stagger:${index}" title="双击打开 ${escapeHtml(app.name)}">
       ${appTile(app)}
       <span class="desk-label">${escapeHtml(app.name)}</span>
     </button>
@@ -109,8 +124,8 @@ export function initDesktop({ session, onLock, onLogout }) {
   startMenu.querySelector('.start-username').textContent = `${userName}@${hostName}`;
   startMenu.querySelector('.start-avatar').textContent = avatarLetter;
 
-  startAppsEl.innerHTML = APP_LIST.map((app) => `
-    <button type="button" class="start-app" data-app="${escapeHtml(app.id)}">
+  startAppsEl.innerHTML = APP_LIST.map((app, index) => `
+    <button type="button" class="start-app" data-app="${escapeHtml(app.id)}" style="--stagger:${index}">
       ${appTile(app)}
       <span class="start-app-text">
         <strong>${escapeHtml(app.name)}</strong>
@@ -138,22 +153,22 @@ export function initDesktop({ session, onLock, onLogout }) {
     closeContextMenu();
     startSearchInput.value = '';
     filterStartApps('');
-    startMenu.hidden = false;
+    showMenuEl(startMenu);
     startBtn.classList.add('active');
     startBtn.setAttribute('aria-expanded', 'true');
-    setTimeout(() => startSearchInput.focus({ preventScroll: true }), 30);
+    setTimeout(() => startSearchInput.focus({ preventScroll: true }), 40);
   }
 
   function closeStartMenu() {
-    if (startMenu.hidden) return;
-    startMenu.hidden = true;
+    if (startMenu.hidden || startMenu.classList.contains('is-leaving')) return;
+    hideMenuEl(startMenu);
     startBtn.classList.remove('active');
     startBtn.setAttribute('aria-expanded', 'false');
   }
 
   startBtn.addEventListener('click', (event) => {
     event.stopPropagation();
-    if (startMenu.hidden) openStartMenu();
+    if (startMenu.hidden || startMenu.classList.contains('is-leaving')) openStartMenu();
     else closeStartMenu();
   });
 
@@ -198,11 +213,11 @@ export function initDesktop({ session, onLock, onLogout }) {
       <div><strong>${escapeHtml(userName)}</strong><small>${escapeHtml(hostName)}</small></div>
     </div>
     <div class="tray-menu-list">
-      <button type="button" data-tray-action="settings"><i class="material-icons" aria-hidden="true">settings</i>设置</button>
-      <button type="button" data-tray-action="server"><i class="material-icons" aria-hidden="true">settings</i>服务器信息</button>
+      <button type="button" data-tray-action="settings"><span class="material-symbols-rounded" aria-hidden="true">settings</span>设置</button>
+      <button type="button" data-tray-action="server"><span class="material-symbols-rounded" aria-hidden="true">dns</span>服务器信息</button>
       <div class="menu-sep" role="separator"></div>
-      <button type="button" data-tray-action="lock"><i class="material-icons" aria-hidden="true">lock</i>锁定屏幕</button>
-      <button type="button" data-tray-action="logout" class="danger"><i class="material-icons" aria-hidden="true">logout</i>退出登录</button>
+      <button type="button" data-tray-action="lock"><span class="material-symbols-rounded" aria-hidden="true">lock</span>锁定屏幕</button>
+      <button type="button" data-tray-action="logout" class="danger"><span class="material-symbols-rounded" aria-hidden="true">logout</span>退出登录</button>
     </div>
   `;
 
@@ -210,21 +225,21 @@ export function initDesktop({ session, onLock, onLogout }) {
     if (locked) return;
     closeStartMenu();
     closeContextMenu();
-    trayMenu.hidden = false;
+    showMenuEl(trayMenu);
     trayUserBtn.classList.add('active');
     trayUserBtn.setAttribute('aria-expanded', 'true');
   }
 
   function closeTrayMenu() {
-    if (trayMenu.hidden) return;
-    trayMenu.hidden = true;
+    if (trayMenu.hidden || trayMenu.classList.contains('is-leaving')) return;
+    hideMenuEl(trayMenu);
     trayUserBtn.classList.remove('active');
     trayUserBtn.setAttribute('aria-expanded', 'false');
   }
 
   trayUserBtn.addEventListener('click', (event) => {
     event.stopPropagation();
-    if (trayMenu.hidden) openTrayMenu();
+    if (trayMenu.hidden || trayMenu.classList.contains('is-leaving')) openTrayMenu();
     else closeTrayMenu();
   });
 
@@ -243,25 +258,25 @@ export function initDesktop({ session, onLock, onLogout }) {
     const items = [
       { action: 'terminal', label: '打开终端', icon: 'terminal' },
       { action: 'files', label: '打开文件管理', icon: 'folder' },
-      { action: 'monitor', label: '系统监视器', icon: 'monitor_heart' },
+      { action: 'monitor', label: '系统监视器', icon: 'monitoring' },
       { separator: true },
-      { action: 'server', label: '服务器信息', icon: 'settings' },
-      { action: 'settings', label: '更换壁纸与设置', icon: 'settings' },
+      { action: 'server', label: '服务器信息', icon: 'dns' },
+      { action: 'settings', label: '更换壁纸与设置', icon: 'palette' },
     ];
     contextMenu.innerHTML = items.map((item) => {
       if (item.separator) return '<div class="menu-sep" role="separator"></div>';
-      return `<button type="button" data-context-action="${item.action}"><i class="material-icons" aria-hidden="true">${item.icon}</i>${escapeHtml(item.label)}</button>`;
+      return `<button type="button" data-context-action="${item.action}"><span class="material-symbols-rounded" aria-hidden="true">${item.icon}</span>${escapeHtml(item.label)}</button>`;
     }).join('');
-    contextMenu.hidden = false;
+    showMenuEl(contextMenu);
     const rect = contextMenu.getBoundingClientRect();
-    const left = clamp(x, 6, Math.max(6, window.innerWidth - rect.width - 6));
-    const top = clamp(y, 6, Math.max(6, window.innerHeight - rect.height - 6));
+    const left = clamp(x, 8, Math.max(8, window.innerWidth - rect.width - 8));
+    const top = clamp(y, 8, Math.max(8, window.innerHeight - rect.height - 8));
     contextMenu.style.left = `${left}px`;
     contextMenu.style.top = `${top}px`;
   }
 
   function closeContextMenu() {
-    if (!contextMenu.hidden) contextMenu.hidden = true;
+    hideMenuEl(contextMenu);
   }
 
   desktopArea.addEventListener('contextmenu', (event) => {

@@ -1,10 +1,12 @@
 import { api } from './api.js';
 import { applyPrefs, loadPrefs } from './prefs.js';
 import { initDesktop } from './desktop.js';
+import { initRipple } from './motion.js';
 import { toast, confirmDialog } from './ui.js';
 import { formatClockTime, formatClockDate, errorMessage } from './utils.js';
 
 applyPrefs(loadPrefs());
+initRipple();
 
 const bootScreen = document.getElementById('boot-screen');
 const bootStatus = bootScreen.querySelector('.boot-status');
@@ -62,13 +64,26 @@ let loginBusy = false;
 let booting = false;
 
 function showEl(el) {
+  el.classList.remove('is-leaving');
   el.classList.remove('hidden');
   el.setAttribute('aria-hidden', 'false');
 }
 
-function hideEl(el) {
-  el.classList.add('hidden');
-  el.setAttribute('aria-hidden', 'true');
+function hideEl(el, animate = false) {
+  if (el.classList.contains('hidden')) return;
+  if (!animate) {
+    el.classList.remove('is-leaving');
+    el.classList.add('hidden');
+    el.setAttribute('aria-hidden', 'true');
+    return;
+  }
+  el.classList.add('is-leaving');
+  setTimeout(() => {
+    if (!el.classList.contains('is-leaving')) return;
+    el.classList.add('hidden');
+    el.classList.remove('is-leaving');
+    el.setAttribute('aria-hidden', 'true');
+  }, 260);
 }
 
 function updateLoginClock() {
@@ -114,7 +129,7 @@ function showLogin(mode = 'login') {
   loginTitle.textContent = config.title;
   loginSubtitle.textContent = `${username}@${hostname} · ${config.subtitle}`;
   loginSubmitText.textContent = config.action;
-  loginAvatarEl.innerHTML = `<i class="material-icons" aria-hidden="true">${config.avatar}</i>`;
+  loginAvatarEl.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">${config.avatar}</span>`;
   loginHostnameEl.textContent = hostname;
   loginHostEl.textContent = hostname;
   loginUsernameEl.textContent = username;
@@ -123,7 +138,7 @@ function showLogin(mode = 'login') {
 
   loginPassword.value = '';
   loginPassword.type = 'password';
-  loginToggle.innerHTML = '<i class="material-icons" aria-hidden="true">visibility_off</i>';
+  loginToggle.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true">visibility_off</span>';
   loginToggle.title = '显示密码';
   loginToggle.setAttribute('aria-label', '显示密码');
   clearLoginError();
@@ -132,11 +147,11 @@ function showLogin(mode = 'login') {
   desktop?.setLocked(true);
   if (desktop) desktopEl.inert = true;
   showEl(loginScreen);
-  setTimeout(() => loginPassword.focus({ preventScroll: true }), 60);
+  setTimeout(() => loginPassword.focus({ preventScroll: true }), 80);
 }
 
 function hideLogin() {
-  hideEl(loginScreen);
+  hideEl(loginScreen, true);
   locked = false;
   desktopEl.inert = false;
   desktop?.setLocked(false);
@@ -178,9 +193,9 @@ function enterDesktop() {
 function showBootError(message) {
   bootStatus.textContent = '';
   bootStatus.classList.add('error');
-  const icon = document.createElement('i');
-  icon.className = 'material-icons';
-  icon.textContent = 'sentiment_dissatisfied';
+  const icon = document.createElement('span');
+  icon.className = 'material-symbols-rounded';
+  icon.textContent = 'cloud_off';
   icon.setAttribute('aria-hidden', 'true');
   const text = document.createElement('span');
   text.textContent = message;
@@ -203,10 +218,10 @@ async function boot() {
     session = info;
     if (info.authenticated) {
       enterDesktop();
-      hideEl(bootScreen);
+      hideEl(bootScreen, true);
     } else {
-      hideEl(bootScreen);
       showLogin('login');
+      hideEl(bootScreen, true);
     }
   } catch (error) {
     showBootError(errorMessage(error, '无法连接到服务器'));
@@ -232,7 +247,7 @@ loginForm.addEventListener('submit', async (event) => {
     session = info;
     setLoginBusy(false);
     enterDesktop();
-    hideEl(bootScreen);
+    hideEl(bootScreen, true);
     hideLogin();
   } catch (error) {
     setLoginBusy(false);
@@ -245,7 +260,7 @@ loginForm.addEventListener('submit', async (event) => {
 loginToggle.addEventListener('click', () => {
   const showing = loginPassword.type === 'text';
   loginPassword.type = showing ? 'password' : 'text';
-  loginToggle.innerHTML = `<i class="material-icons" aria-hidden="true">${showing ? 'visibility_off' : 'visibility'}</i>`;
+  loginToggle.innerHTML = `<span class="material-symbols-rounded" aria-hidden="true">${showing ? 'visibility_off' : 'visibility'}</span>`;
   const label = showing ? '显示密码' : '隐藏密码';
   loginToggle.title = label;
   loginToggle.setAttribute('aria-label', label);

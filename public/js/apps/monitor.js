@@ -89,19 +89,33 @@ class HistoryChart {
 
     ctx.beginPath();
     ctx.moveTo(points[0].x, h - padBottom);
-    for (const point of points) ctx.lineTo(point.x, point.y);
-    ctx.lineTo(points[points.length - 1].x, h - padBottom);
+    ctx.lineTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i += 1) {
+      const prev = points[i - 1];
+      const curr = points[i];
+      const midX = (prev.x + curr.x) / 2;
+      const midY = (prev.y + curr.y) / 2;
+      ctx.quadraticCurveTo(prev.x, prev.y, midX, midY);
+    }
+    const lastPt = points[points.length - 1];
+    ctx.lineTo(lastPt.x, lastPt.y);
+    ctx.lineTo(lastPt.x, h - padBottom);
     ctx.closePath();
     ctx.fillStyle = gradient;
     ctx.fill();
 
     ctx.beginPath();
-    points.forEach((point, index) => {
-      if (index === 0) ctx.moveTo(point.x, point.y);
-      else ctx.lineTo(point.x, point.y);
-    });
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i += 1) {
+      const prev = points[i - 1];
+      const curr = points[i];
+      const midX = (prev.x + curr.x) / 2;
+      const midY = (prev.y + curr.y) / 2;
+      ctx.quadraticCurveTo(prev.x, prev.y, midX, midY);
+    }
+    ctx.lineTo(lastPt.x, lastPt.y);
     ctx.strokeStyle = this.color;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.25;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.stroke();
@@ -162,32 +176,32 @@ function mount(container, ctx) {
               <span>自动刷新</span>
             </label>
             <button type="button" class="tool-btn monitor-refresh" title="立即刷新">
-              <i class="material-icons" aria-hidden="true">refresh</i><span>刷新</span>
+              <span class="material-symbols-rounded" aria-hidden="true">refresh</span><span>刷新</span>
             </button>
           </div>
         </div>
 
         <div class="stat-grid">
           <div class="stat-card">
-            <div class="stat-card-head"><span>CPU 使用率</span><i class="material-icons" aria-hidden="true">settings</i></div>
+            <div class="stat-card-head"><span>CPU 使用率</span><span class="material-symbols-rounded" aria-hidden="true">memory</span></div>
             <div class="stat-value"><span data-stat="cpuPercent">--</span><small>%</small></div>
             <div class="meter"><span data-meter="cpu"></span></div>
             <div class="stat-sub" data-stat="cpuSub">--</div>
           </div>
           <div class="stat-card">
-            <div class="stat-card-head"><span>内存使用</span><i class="material-icons" aria-hidden="true">bar_chart</i></div>
+            <div class="stat-card-head"><span>内存使用</span><span class="material-symbols-rounded" aria-hidden="true">donut_large</span></div>
             <div class="stat-value"><span data-stat="memUsed">--</span></div>
             <div class="meter"><span data-meter="mem"></span></div>
             <div class="stat-sub" data-stat="memSub">--</div>
           </div>
           <div class="stat-card">
-            <div class="stat-card-head"><span>根磁盘</span><i class="material-icons" aria-hidden="true">widgets</i></div>
+            <div class="stat-card-head"><span>根磁盘</span><span class="material-symbols-rounded" aria-hidden="true">hard_drive</span></div>
             <div class="stat-value"><span data-stat="diskPercent">--</span><small>%</small></div>
             <div class="meter"><span data-meter="disk"></span></div>
             <div class="stat-sub" data-stat="diskSub">--</div>
           </div>
           <div class="stat-card">
-            <div class="stat-card-head"><span>系统负载</span><i class="material-icons" aria-hidden="true">monitor_heart</i></div>
+            <div class="stat-card-head"><span>系统负载</span><span class="material-symbols-rounded" aria-hidden="true">speed</span></div>
             <div class="stat-value"><span data-stat="load1">--</span></div>
             <div class="stat-sub" data-stat="loadSub">--</div>
             <div class="stat-sub stat-sub-secondary" data-stat="uptimeSub">--</div>
@@ -209,7 +223,7 @@ function mount(container, ctx) {
           <div class="proc-toolbar">
             <div class="proc-title">进程 <span class="proc-count">--</span></div>
             <label class="proc-search">
-              <i class="material-icons" aria-hidden="true">search</i>
+              <span class="material-symbols-rounded" aria-hidden="true">search</span>
               <input class="proc-filter" type="search" placeholder="搜索 PID / 用户 / 命令" aria-label="搜索进程" autocomplete="off" spellcheck="false">
             </label>
             <label class="proc-sort-wrap">
@@ -261,8 +275,8 @@ function mount(container, ctx) {
   const stat = (name) => container.querySelector(`[data-stat="${name}"]`);
   const meter = (name) => container.querySelector(`[data-meter="${name}"]`);
 
-  const cpuChart = new HistoryChart(container.querySelector('canvas[data-chart="cpu"]'), '#63d68a');
-  const memChart = new HistoryChart(container.querySelector('canvas[data-chart="mem"]'), '#6ea8ff');
+  const cpuChart = new HistoryChart(container.querySelector('canvas[data-chart="cpu"]'), '#34A853');
+  const memChart = new HistoryChart(container.querySelector('canvas[data-chart="mem"]'), '#4285F4');
 
   function isWindowVisible() {
     if (document.hidden) return false;
@@ -358,7 +372,7 @@ function mount(container, ctx) {
           <td class="proc-cmd" title="${escapeHtml(commandText)}">${escapeHtml(commandText)}</td>
           <td class="col-act">
             <button type="button" class="row-btn danger proc-kill" data-pid="${proc.pid}" title="结束进程 (SIGTERM)" aria-label="结束进程 ${proc.pid}">
-              <i class="material-icons">close</i>
+              <span class="material-symbols-rounded">close</span>
             </button>
           </td>
         </tr>
@@ -495,8 +509,8 @@ export default {
   id: 'monitor',
   name: '系统监视器',
   description: '实时查看 CPU、内存、磁盘与进程',
-  icon: 'monitor_heart',
-  color: '#6ea8ff',
+  icon: 'monitoring',
+  color: '#4285F4',
   singleton: true,
   defaultSize: { width: 1000, height: 640 },
   minSize: { width: 460, height: 320 },
