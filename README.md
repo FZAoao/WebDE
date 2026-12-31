@@ -24,14 +24,13 @@
 要求 Node.js 18 或更高版本：
 
 ```bash
-# 直接启动（默认监听 0.0.0.0:8080，默认密码 admin，根目录 /）
-npm start
-
-# 推荐：显式指定访问密码与允许访问的目录
-WEBDE_PASSWORD='请替换为强密码' WEBDE_ROOT=/srv/webde PORT=8080 npm start
+# 编辑 start.sh 以指定访问密码与允许访问的目录
+nano start.sh
+# 编辑配置区内容后按 Ctrl+O 保存，Ctrl+X 退出
+./start.sh
 ```
 
-启动后浏览器访问 `http://localhost:8080`。
+启动后浏览器访问 `http://localhost:<指定的端口>`。
 
 > **安全提示**：默认密码为 `admin`，且默认 `WEBDE_ROOT` 为系统根目录 `/`，终端可执行任意命令。仅应部署在可信网络中；生产环境请务必设置强密码，并通过防火墙或反向代理限制访问来源。
 
