@@ -15,8 +15,11 @@ import {
   removePath,
   uploadFile,
   prepareDownload,
+  resolveSafe,
 } from './lib/files.js';
 import { runCommand } from './lib/exec.js';
+import { acceptWebSocket } from './lib/ws.js';
+import { createTerminalSession } from './lib/terminal.js';
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -161,6 +164,173 @@ function serveStatic(req, res, pathname) {
   stream.pipe(res);
 }
 
+const terminalEntries = new Map();
+let terminalSeq = 0;
+const MAX_TERMINAL_SESSIONS = 24;
+const MAX_TERMINALS_PER_SESSION = 8;
+
+function rejectUpgrade(socket, status, reason) {
+  const body = `${status} ${reason}\n`;
+  const response =
+    `HTTP/1.1 ${status} ${reason}\r\n` +
+    'Connection: close\r\n' +
+    'Content-Type: text/plain; charset=utf-8\r\n' +
+    `Content-Length: ${Buffer.byteLength(body)}\r\n` +
+    '\r\n' +
+    body;
+  try {
+    socket.end(response);
+  } catch {
+    socket.destroy();
+  }
+}
+
+function isAllowedUpgradeOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  let parsed;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return false;
+  }
+  const hosts = [req.headers.host, req.headers['x-forwarded-host']].filter(Boolean);
+  return hosts.some((host) => String(host).split(',')[0].trim() === parsed.host);
+}
+
+function disposeTerminal(entry, { closeSocket = false, code = 1001, reason = '' } = {}) {
+  if (!entry || entry.closed) return;
+  entry.closed = true;
+  if (entry.expiryTimer) {
+    clearTimeout(entry.expiryTimer);
+    entry.expiryTimer = null;
+  }
+  terminalEntries.delete(entry.id);
+  if (entry.session) {
+    const session = entry.session;
+    entry.session = null;
+    session.kill();
+  }
+  if (closeSocket && entry.conn && entry.conn.open) {
+    entry.conn.close(code, reason);
+  }
+}
+
+function closeTerminalsForToken(token, message = '会话已结束，终端连接已关闭') {
+  for (const entry of [...terminalEntries.values()]) {
+    if (entry.token !== token) continue;
+    if (entry.conn.open) {
+      entry.conn.sendText(JSON.stringify({ type: 'error', message }));
+    }
+    disposeTerminal(entry, { closeSocket: true, code: 4401, reason: 'Session ended' });
+  }
+}
+
+function closeAllTerminals() {
+  for (const entry of [...terminalEntries.values()]) {
+    disposeTerminal(entry, { closeSocket: true, code: 1001, reason: 'Server shutting down' });
+  }
+}
+
+function handleTerminalMessage(entry, raw) {
+  if (entry.closed || typeof raw !== 'string' || raw.length > 64 * 1024) return;
+  let message;
+  try {
+    message = JSON.parse(raw);
+  } catch {
+    return;
+  }
+  if (!message || typeof message !== 'object' || Array.isArray(message)) return;
+
+  if (message.type === 'start') {
+    if (entry.started || entry.session) return;
+    entry.started = true;
+    let cwd = config.root;
+    const requestedCwd = typeof message.cwd === 'string' && message.cwd ? message.cwd : config.root;
+    try {
+      const candidate = resolveSafe(requestedCwd);
+      if (fs.statSync(candidate).isDirectory()) cwd = candidate;
+    } catch {
+      cwd = config.root;
+    }
+
+    const terminalSession = createTerminalSession({
+      cwd,
+      cols: message.cols,
+      rows: message.rows,
+      onData(chunk) {
+        if (entry.closed || !entry.conn.open) return;
+        const ok = entry.conn.sendBinary(chunk);
+        if (!ok && entry.session && !entry.closed) {
+          entry.session.pause();
+          if (!entry.drainBound) {
+            entry.drainBound = true;
+            entry.conn.socket.once('drain', () => {
+              entry.drainBound = false;
+              if (!entry.closed && entry.session) entry.session.resume();
+            });
+          }
+        }
+      },
+      onExit(code, signal) {
+        if (entry.closed) return;
+        entry.session = null;
+        if (entry.conn.open) {
+          entry.conn.sendText(JSON.stringify({ type: 'exit', code, signal }));
+          entry.conn.close(1000, 'Shell exited');
+        }
+      },
+      onError(error) {
+        if (entry.closed) return;
+        const text = error?.message || '终端进程启动失败';
+        if (entry.conn.open) {
+          entry.conn.sendText(JSON.stringify({ type: 'error', message: text }));
+          entry.conn.close(1011, 'PTY error');
+        }
+      },
+    });
+
+    if (!terminalSession) {
+      if (!entry.closed && entry.conn.open) {
+        entry.conn.sendText(JSON.stringify({ type: 'error', message: '无法启动终端会话' }));
+        entry.conn.close(1011, 'PTY failed');
+      }
+      return;
+    }
+    if (entry.closed || !entry.conn.open) {
+      terminalSession.kill();
+      return;
+    }
+    entry.session = terminalSession;
+    entry.conn.sendText(
+      JSON.stringify({
+        type: 'ready',
+        shell: terminalSession.shell,
+        cwd,
+        cols: terminalSession.cols,
+        rows: terminalSession.rows,
+      })
+    );
+    return;
+  }
+
+  if (message.type === 'input') {
+    if (entry.session && typeof message.data === 'string' && message.data.length <= 1024 * 1024) {
+      entry.session.write(message.data);
+    }
+    return;
+  }
+
+  if (message.type === 'resize') {
+    if (entry.session) entry.session.resize(message.cols, message.rows);
+    return;
+  }
+
+  if (message.type === 'ping') {
+    if (entry.conn.open) entry.conn.sendText(JSON.stringify({ type: 'pong' }));
+  }
+}
+
 async function handleApi(req, res, url) {
   const { pathname } = url;
   const method = req.method || 'GET';
@@ -190,6 +360,8 @@ async function handleApi(req, res, url) {
   }
 
   if (pathname === '/api/logout' && method === 'POST') {
+    const session = getSession(req);
+    if (session) closeTerminalsForToken(session.token, '已退出登录，终端连接已关闭');
     logout(req);
     sendJson(res, 200, { ok: true }, { 'Set-Cookie': clearSessionCookie() });
     return;
@@ -300,6 +472,81 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+server.on('upgrade', (req, socket, head) => {
+  let url;
+  try {
+    url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+  } catch {
+    rejectUpgrade(socket, 400, 'Bad Request');
+    return;
+  }
+  if (url.pathname !== '/api/terminal/ws') {
+    rejectUpgrade(socket, 404, 'Not Found');
+    return;
+  }
+  if (!isAllowedUpgradeOrigin(req)) {
+    rejectUpgrade(socket, 403, 'Forbidden');
+    return;
+  }
+  const session = getSession(req);
+  if (!session) {
+    rejectUpgrade(socket, 401, 'Unauthorized');
+    return;
+  }
+
+  socket.on('error', () => {
+    /* connection errors are handled by the websocket layer */
+  });
+
+  let entry = null;
+  acceptWebSocket(req, socket, head, {
+    onOpen(conn) {
+      if (
+        terminalEntries.size >= MAX_TERMINAL_SESSIONS ||
+        [...terminalEntries.values()].filter((item) => item.token === session.token).length >=
+          MAX_TERMINALS_PER_SESSION
+      ) {
+        conn.sendText(JSON.stringify({ type: 'error', message: '终端会话数量已达上限' }));
+        conn.close(1008, 'Too many terminals');
+        return;
+      }
+      entry = {
+        id: ++terminalSeq,
+        conn,
+        token: session.token,
+        session: null,
+        started: false,
+        closed: false,
+        drainBound: false,
+        expiryTimer: null,
+      };
+      terminalEntries.set(entry.id, entry);
+      const remaining = Math.max(0, session.expiresAt - Date.now());
+      entry.expiryTimer = setTimeout(() => {
+        if (entry.closed) return;
+        if (entry.conn.open) {
+          entry.conn.sendText(JSON.stringify({ type: 'error', message: '会话已过期，请重新登录' }));
+        }
+        disposeTerminal(entry, { closeSocket: true, code: 4401, reason: 'Session expired' });
+      }, remaining);
+      entry.expiryTimer.unref();
+    },
+    onMessage(message, isBinary) {
+      if (!entry || entry.closed || isBinary) return;
+      handleTerminalMessage(entry, message);
+    },
+    onClose() {
+      if (entry) disposeTerminal(entry);
+    },
+    onError(error) {
+      if (entry?.closed) return;
+      if (error?.code && error.code !== 'ECONNRESET') {
+        console.error('[WebDE] 终端 WebSocket 错误:', error.message || error);
+      }
+    },
+  });
+});
+
 server.on('clientError', (error, socket) => {
   if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
 });
@@ -325,6 +572,7 @@ server.listen(config.port, config.host, () => {
 });
 
 function shutdown() {
+  closeAllTerminals();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 2000).unref();
 }
