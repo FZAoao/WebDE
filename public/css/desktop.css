@@ -99,35 +99,12 @@ html[data-theme="light"] {
    -------------------------------------------------------------------------- */
 
 :root {
-  --wp-aurora:
-    radial-gradient(900px 560px at 12% 10%, rgba(66, 133, 244, 0.42), transparent 62%),
-    radial-gradient(820px 600px at 88% 8%, rgba(234, 67, 53, 0.38), transparent 60%),
-    radial-gradient(760px 620px at 68% 96%, rgba(251, 188, 5, 0.36), transparent 64%),
-    linear-gradient(140deg, #0b1a3a 0%, #1a2f5c 46%, #0d3b2f 100%);
-  --wp-midnight:
-    radial-gradient(1.5px 1.5px at 18% 22%, rgba(255, 255, 255, 0.72), transparent 100%),
-    radial-gradient(1px 1px at 72% 14%, rgba(255, 255, 255, 0.6), transparent 100%),
-    radial-gradient(1.5px 1.5px at 84% 62%, rgba(255, 255, 255, 0.5), transparent 100%),
-    radial-gradient(1px 1px at 32% 72%, rgba(255, 255, 255, 0.45), transparent 100%),
-    radial-gradient(1px 1px at 56% 42%, rgba(255, 255, 255, 0.5), transparent 100%),
-    radial-gradient(900px 620px at 78% 88%, rgba(66, 133, 244, 0.32), transparent 66%),
-    linear-gradient(160deg, #040812 0%, #0a1a3a 52%, #112b25 100%);
-  --wp-sunset:
-    radial-gradient(820px 560px at 82% 18%, rgba(251, 188, 5, 0.45), transparent 62%),
-    radial-gradient(760px 640px at 14% 86%, rgba(234, 67, 53, 0.5), transparent 64%),
-    linear-gradient(150deg, #2a1f0a 0%, #5c3a1a 36%, #7a3a2a 68%, #a07a2a 100%);
-  --wp-forest:
-    radial-gradient(820px 600px at 20% 18%, rgba(52, 168, 83, 0.32), transparent 62%),
-    radial-gradient(760px 640px at 84% 88%, rgba(66, 133, 244, 0.42), transparent 64%),
-    linear-gradient(155deg, #041a12 0%, #0b3a25 46%, #155a3a 72%, #1b6a38 100%);
-  --wp-ocean:
-    radial-gradient(840px 580px at 18% 14%, rgba(66, 133, 244, 0.32), transparent 62%),
-    radial-gradient(760px 620px at 84% 90%, rgba(251, 188, 5, 0.48), transparent 64%),
-    linear-gradient(150deg, #031625 0%, #08385a 44%, #0b5c7a 76%, #128b93 100%);
-  --wp-dawn:
-    radial-gradient(860px 560px at 78% 16%, rgba(251, 188, 5, 0.45), transparent 62%),
-    radial-gradient(720px 600px at 16% 84%, rgba(234, 67, 53, 0.42), transparent 64%),
-    linear-gradient(160deg, #1a2f5c 0%, #3a4a7a 40%, #7a6a8a 70%, #a08a6a 100%);
+  --wp-aurora: #1a237e;
+  --wp-midnight: #0d1b2a;
+  --wp-sunset: #b71c1c;
+  --wp-forest: #1b5e20;
+  --wp-ocean: #0d47a1;
+  --wp-dawn: #f57f17;
   --wallpaper-bg: var(--wp-aurora);
 }
 
