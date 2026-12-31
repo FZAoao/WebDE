@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark" data-wallpaper="aurora">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="WebDE - 一个在 Web 上运行的 Linux 风格服务器面板">
+  <title>WebDE · 服务器面板</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2316baaa'/%3E%3Cpath d='M16 22h32v18H16z' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M22 46h20M32 40v6' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='23' cy='31' r='2.5' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/vendor/layui/css/layui.css">
+  <link rel="stylesheet" href="/css/desktop.css">
+</head>
+<body>
+  <div id="boot-screen" class="boot-screen">
+    <div class="boot-logo"><i class="layui-icon layui-icon-engine" aria-hidden="true"></i></div>
+    <div class="boot-name">WebDE</div>
+    <div class="boot-status">
+      <i class="layui-icon layui-icon-loading layui-anim layui-anim-rotate layui-anim-loop" aria-hidden="true"></i>
+      <span>正在启动服务器面板...</span>
+    </div>
+  </div>
+
+  <div id="login-screen" class="login-screen hidden" aria-hidden="true">
+    <div class="login-top">
+      <div class="login-host"><i class="layui-icon layui-icon-website" aria-hidden="true"></i><span id="login-hostname">server</span></div>
+      <div class="login-brand"><i class="layui-icon layui-icon-engine" aria-hidden="true"></i>WebDE <small>Server Panel</small></div>
+    </div>
+    <div class="login-center">
+      <div class="login-clock">
+        <div class="login-time" id="login-time">--:--</div>
+        <div class="login-date" id="login-date"></div>
+      </div>
+      <div class="login-card">
+        <div class="login-avatar"><i class="layui-icon layui-icon-user" aria-hidden="true"></i></div>
+        <h1 id="login-title">登录到 WebDE</h1>
+        <p class="login-sub"><span id="login-username">admin</span>@<span id="login-host">server</span> · 请输入访问密码</p>
+        <form id="login-form" class="login-form" autocomplete="off">
+          <div class="login-field">
+            <i class="layui-icon layui-icon-password" aria-hidden="true"></i>
+            <input id="login-password" class="login-input" type="password" placeholder="请输入访问密码" autocomplete="current-password" aria-label="访问密码" required>
+            <button type="button" id="login-toggle-pwd" class="login-eye" title="显示密码" aria-label="显示密码"><i class="layui-icon layui-icon-eye-invisible" aria-hidden="true"></i></button>
+          </div>
+          <div class="login-error" id="login-error" role="alert" hidden></div>
+          <button type="submit" id="login-submit" class="login-submit">
+            <span class="login-submit-text">登录</span>
+            <i class="layui-icon layui-icon-loading layui-anim layui-anim-rotate layui-anim-loop login-spinner" aria-hidden="true" hidden></i>
+          </button>
+        </form>
+        <div class="login-hint">基于 LayUI 构建 · 会话通过 HttpOnly Cookie 保护</div>
+      </div>
+    </div>
+    <div class="login-footer">WebDE Server Panel · <span id="login-footer-host">server</span></div>
+  </div>
+
+  <div id="desktop" class="desktop hidden">
+    <header id="topbar" class="topbar">
+      <div class="topbar-left">
+        <button type="button" id="start-btn" class="start-btn" title="应用程序" aria-label="打开应用程序菜单" aria-expanded="false" aria-haspopup="menu">
+          <i class="layui-icon layui-icon-app" aria-hidden="true"></i>
+          <span>应用</span>
+        </button>
+        <div class="topbar-divider" aria-hidden="true"></div>
+        <div id="quick-launch" class="quick-launch" role="toolbar" aria-label="快捷启动"></div>
+      </div>
+      <div id="task-list" class="task-list" role="toolbar" aria-label="打开的窗口"></div>
+      <div class="topbar-right">
+        <button type="button" id="tray-stats" class="tray-stats" title="系统资源">
+          <span class="tray-stat"><i class="layui-icon layui-icon-engine" aria-hidden="true"></i><span id="tray-cpu">--</span></span>
+          <span class="tray-stat"><i class="layui-icon layui-icon-chart" aria-hidden="true"></i><span id="tray-mem">--</span></span>
+        </button>
+        <button type="button" id="tray-clock" class="tray-clock" title="服务器信息">
+          <span id="tray-date" class="tray-date"></span>
+          <span id="tray-time" class="tray-time"></span>
+        </button>
+        <button type="button" id="tray-user" class="tray-user" title="用户菜单" aria-haspopup="menu" aria-expanded="false">
+          <span class="tray-avatar">U</span>
+          <span class="tray-username">user</span>
+          <i class="layui-icon layui-icon-down" aria-hidden="true"></i>
+        </button>
+      </div>
+    </header>
+
+    <main id="desktop-area" class="desktop-area">
+      <div id="desktop-icons" class="desktop-icons" aria-label="桌面图标"></div>
+      <div id="windows-layer" class="windows-layer"></div>
+    </main>
+
+    <div id="start-menu" class="start-menu" hidden>
+      <div class="start-head">
+        <div class="start-brand">
+          <span class="start-logo"><i class="layui-icon layui-icon-engine" aria-hidden="true"></i></span>
+          <div>
+            <strong>WebDE <small class="start-version">v1.0.0</small></strong>
+            <span class="start-host">server</span>
+          </div>
+        </div>
+      </div>
+      <label class="start-search">
+        <i class="layui-icon layui-icon-search" aria-hidden="true"></i>
+        <input class="start-search-input" type="search" placeholder="搜索应用..." autocomplete="off" spellcheck="false" aria-label="搜索应用">
+      </label>
+      <div class="start-apps"></div>
+      <div class="start-empty" hidden>未找到匹配的应用</div>
+      <div class="start-footer">
+        <div class="start-user">
+          <span class="tray-avatar start-avatar">U</span>
+          <span class="start-username">user@server</span>
+        </div>
+        <div class="start-power">
+          <button type="button" data-start-action="settings" title="设置" aria-label="打开设置"><i class="layui-icon layui-icon-set" aria-hidden="true"></i></button>
+          <button type="button" data-start-action="lock" title="锁定屏幕" aria-label="锁定屏幕"><i class="layui-icon layui-icon-lock" aria-hidden="true"></i></button>
+          <button type="button" data-start-action="logout" title="退出登录" aria-label="退出登录" class="danger"><i class="layui-icon layui-icon-logout" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="tray-menu" class="tray-menu" hidden></div>
+    <div id="context-menu" class="context-menu" hidden></div>
+  </div>
+
+  <script src="/vendor/layui/layui.js"></script>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "webde",
+  "version": "1.0.0",
+  "description": "WebDE - 一个在 Web 上运行的 Linux 风格服务器面板，基于 LayUI 开发",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
