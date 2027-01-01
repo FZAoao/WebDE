@@ -14,12 +14,14 @@ import {
   renamePath,
   removePath,
   uploadFile,
+  dirSize,
   prepareDownload,
   resolveSafe,
 } from './lib/files.js';
 import { runCommand } from './lib/exec.js';
 import { acceptWebSocket } from './lib/ws.js';
 import { createTerminalSession } from './lib/terminal.js';
+import { prepareArchive, streamArchive } from './lib/archive.js';
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -340,6 +342,16 @@ async function handleApi(req, res, url) {
     return;
   }
 
+  if (pathname === '/api/health' && method === 'GET') {
+    sendJson(res, 200, {
+      ok: true,
+      version: config.version,
+      uptime: Math.round(process.uptime()),
+      timestamp: Date.now(),
+    });
+    return;
+  }
+
   if (pathname === '/api/login' && method === 'POST') {
     const body = await readJsonBody(req, 16 * 1024);
     const ip = getClientIp(req);
@@ -445,7 +457,32 @@ async function handleApi(req, res, url) {
     return;
   }
 
+  if (pathname === '/api/du' && method === 'GET') {
+    const target = url.searchParams.get('path') || '';
+    if (!target) throw new HttpError(400, '缺少路径参数');
+    sendJson(res, 200, dirSize(target));
+    return;
+  }
+
+  if (pathname === '/api/archive' && method === 'POST') {
+    const body = await readJsonBody(req, 256 * 1024);
+    const archive = prepareArchive(body);
+    await streamArchive(res, archive);
+    return;
+  }
+
   throw new HttpError(404, '接口不存在');
+}
+
+const ACCESS_LOG = process.env.WEBDE_LOG_ACCESS === '1';
+
+function logAccess(req, res, url, startedAt) {
+  if (!ACCESS_LOG) return;
+  const ip = req.socket?.remoteAddress || '-';
+  res.on('finish', () => {
+    const duration = Date.now() - startedAt;
+    console.log(`[WebDE] ${req.method} ${url.pathname} ${res.statusCode} ${duration}ms ${ip}`);
+  });
 }
 
 const server = http.createServer(async (req, res) => {
@@ -456,6 +493,9 @@ const server = http.createServer(async (req, res) => {
     sendError(res, 400, '请求地址无效');
     return;
   }
+
+  const startedAt = Date.now();
+  logAccess(req, res, url, startedAt);
 
   try {
     if (url.pathname.startsWith('/api/')) {
