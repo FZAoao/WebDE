@@ -13,6 +13,10 @@ export class WindowManager {
     this.cascade = 0;
     this.activeId = null;
     this.onEmpty = null;
+    this.snapPreviewEl = document.createElement('div');
+    this.snapPreviewEl.className = 'window-snap-preview';
+    this.snapPreviewEl.setAttribute('aria-hidden', 'true');
+    this.layerEl.appendChild(this.snapPreviewEl);
     window.addEventListener('resize', () => this.handleResize());
   }
 
@@ -110,6 +114,7 @@ export class WindowManager {
       title: app.name,
       minimized: false,
       maximized: false,
+      snapPosition: null,
       prevRect,
       beforeClose: null,
       cleanupFns: [],
@@ -213,25 +218,91 @@ export class WindowManager {
 
       const startX = event.clientX;
       const startY = event.clientY;
+      const restoreRect = win.snapPosition
+        ? { ...win.prevRect }
+        : {
+          left: el.offsetLeft,
+          top: el.offsetTop,
+          width: el.offsetWidth,
+          height: el.offsetHeight,
+        };
+      if (win.snapPosition) {
+        const layerRect = this.layerEl.getBoundingClientRect();
+        const left = clamp(event.clientX - layerRect.left - restoreRect.width / 2, 0, Math.max(0, this.layerEl.clientWidth - restoreRect.width));
+        const top = clamp(event.clientY - layerRect.top - titlebar.offsetHeight / 2, 0, Math.max(0, this.layerEl.clientHeight - restoreRect.height));
+        el.classList.remove('window-snapped', 'snap-left', 'snap-right', 'snap-top');
+        win.snapPosition = null;
+        el.style.left = `${left}px`;
+        el.style.top = `${top}px`;
+        el.style.width = `${restoreRect.width}px`;
+        el.style.height = `${restoreRect.height}px`;
+      }
       const origLeft = el.offsetLeft;
       const origTop = el.offsetTop;
       const layerW = this.layerEl.clientWidth;
       const layerH = this.layerEl.clientHeight;
       const winW = el.offsetWidth;
+      let snapTarget = null;
+      let topEnteredAt = 0;
+      let topTimer = null;
 
       el.classList.add('is-dragging');
+
+      const updateSnapTarget = (target) => {
+        if (target === snapTarget) return;
+        clearTimeout(topTimer);
+        snapTarget = target;
+        topEnteredAt = target === 'top' ? performance.now() : 0;
+        if (target === 'top') {
+          this.showSnapPreview('maximize');
+          topTimer = setTimeout(() => {
+            if (snapTarget === 'top') this.showSnapPreview('top');
+          }, 2000);
+        } else if (target) {
+          this.showSnapPreview(target);
+        } else {
+          this.hideSnapPreview();
+        }
+      };
 
       const onMove = (moveEvent) => {
         const nextLeft = clamp(origLeft + moveEvent.clientX - startX, -(winW - 120), layerW - 72);
         const nextTop = clamp(origTop + moveEvent.clientY - startY, 0, Math.max(0, layerH - 40));
         el.style.left = `${nextLeft}px`;
         el.style.top = `${nextTop}px`;
+
+        const layerRect = this.layerEl.getBoundingClientRect();
+        const pointerX = moveEvent.clientX - layerRect.left;
+        const pointerY = moveEvent.clientY - layerRect.top;
+        let target = null;
+        if (pointerY <= 18) {
+          target = 'top';
+        } else if (pointerX <= 18) {
+          target = 'left';
+        } else if (pointerX >= layerW - 18) {
+          target = 'right';
+        }
+        updateSnapTarget(target);
       };
-      const onEnd = () => {
+      const onEnd = (endEvent) => {
+        clearTimeout(topTimer);
         el.classList.remove('is-dragging');
         titlebar.removeEventListener('pointermove', onMove);
         titlebar.removeEventListener('pointerup', onEnd);
         titlebar.removeEventListener('pointercancel', onEnd);
+        this.hideSnapPreview();
+
+        if (endEvent.type === 'pointercancel') return;
+        if (snapTarget === 'left' || snapTarget === 'right') {
+          this.snapWindow(win, snapTarget, restoreRect);
+        } else if (snapTarget === 'top') {
+          if (performance.now() - topEnteredAt >= 2000) {
+            this.snapWindow(win, 'top', restoreRect);
+          } else {
+            this.toggleMaximize(id);
+            win.prevRect = restoreRect;
+          }
+        }
       };
 
       try {
@@ -453,6 +524,49 @@ export class WindowManager {
     this.focusWindow(id);
   }
 
+  snapRect(position) {
+    const layerW = this.layerEl.clientWidth;
+    const layerH = this.layerEl.clientHeight;
+    const halfWidth = Math.floor(layerW / 2);
+    if (position === 'left') {
+      return { left: 0, top: 0, width: halfWidth, height: layerH };
+    }
+    if (position === 'right') {
+      return { left: halfWidth, top: 0, width: layerW - halfWidth, height: layerH };
+    }
+    return { left: 0, top: 0, width: layerW, height: Math.floor(layerH / 2) };
+  }
+
+  showSnapPreview(position) {
+    const rect = this.snapRect(position);
+    this.snapPreviewEl.style.left = `${rect.left}px`;
+    this.snapPreviewEl.style.top = `${rect.top}px`;
+    this.snapPreviewEl.style.width = `${rect.width}px`;
+    this.snapPreviewEl.style.height = `${rect.height}px`;
+    this.snapPreviewEl.classList.add('is-visible');
+  }
+
+  hideSnapPreview() {
+    this.snapPreviewEl.classList.remove('is-visible');
+  }
+
+  snapWindow(win, position, restoreRect) {
+    const rect = this.snapRect(position);
+    win.prevRect = restoreRect;
+    win.snapPosition = position;
+    win.maximized = false;
+    win.el.classList.remove('maximized', 'window-snapped', 'snap-left', 'snap-right', 'snap-top');
+    win.el.classList.add('window-snapped', `snap-${position}`);
+    win.el.style.left = `${rect.left}px`;
+    win.el.style.top = `${rect.top}px`;
+    win.el.style.width = `${rect.width}px`;
+    win.el.style.height = `${rect.height}px`;
+    const icon = win.maxBtn.querySelector('.material-symbols-rounded');
+    icon.textContent = 'open_in_full';
+    win.maxBtn.title = '最大化';
+    win.maxBtn.setAttribute('aria-label', '最大化');
+  }
+
   async closeWindow(id, { skipConfirm = false } = {}) {
     const win = this.windows.get(id);
     if (!win || win.closing) return;
@@ -517,6 +631,7 @@ export class WindowManager {
   }
 
   destroyAll() {
+    this.hideSnapPreview();
     for (const win of [...this.windows.values()]) {
       clearTimeout(win._minTimer);
       clearTimeout(win._morphTimer);
@@ -541,6 +656,14 @@ export class WindowManager {
     for (const win of this.windows.values()) {
       if (win.maximized) continue;
       const el = win.el;
+      if (win.snapPosition) {
+        const rect = this.snapRect(win.snapPosition);
+        el.style.left = `${rect.left}px`;
+        el.style.top = `${rect.top}px`;
+        el.style.width = `${rect.width}px`;
+        el.style.height = `${rect.height}px`;
+        continue;
+      }
       let width = Math.min(el.offsetWidth, layerW);
       let height = Math.min(el.offsetHeight, layerH);
       const maxLeft = Math.max(0, layerW - Math.min(120, width));

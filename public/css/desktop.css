@@ -1950,6 +1950,30 @@ html[data-theme="light"] .login-hint {
   display: none;
 }
 
+.window-snap-preview {
+  position: absolute;
+  z-index: 9999;
+  pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--accent) 72%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--accent) 20%, var(--window-bg));
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  transform: scale(0.985);
+  transition:
+    left 180ms var(--md-ease-emphasized),
+    top 180ms var(--md-ease-emphasized),
+    width 180ms var(--md-ease-emphasized),
+    height 180ms var(--md-ease-emphasized),
+    opacity 140ms var(--md-ease-standard),
+    transform 180ms var(--md-ease-emphasized);
+}
+
+.window-snap-preview.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
 .win-titlebar {
   display: flex;
   align-items: center;
