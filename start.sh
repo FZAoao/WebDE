@@ -4,13 +4,13 @@
 
 # 这里填写你的密码(默认为admin)。
 # 为了安全起见，请不要使用容易被破解的弱密码。
-WEBDE_PASSWORD=admin
+export WEBDE_PASSWORD=admin
 
 # 这里填写WebDE的根目录。
-WEBDE_ROOT=/
+export WEBDE_ROOT=/
 
 # 这里填写WebDE的WebUI端口号。
-WEBDE_PORT=8080
+export WEBDE_PORT=8080
 
 # =========================================
 # 配置区结束
