@@ -82,6 +82,7 @@ function mount(container, ctx) {
             <button type="button" class="icon-btn" data-action="new-folder" title="新建文件夹" aria-label="新建文件夹"><span class="material-symbols-rounded">create_new_folder</span></button>
             <button type="button" class="icon-btn" data-action="new-file" title="新建文件" aria-label="新建文件"><span class="material-symbols-rounded">note_add</span></button>
             <button type="button" class="icon-btn" data-action="upload" title="上传文件" aria-label="上传文件"><span class="material-symbols-rounded">upload</span></button>
+            <button type="button" class="icon-btn fm-archive-btn" data-action="archive" title="将选中的项目打包下载为 ZIP（未选中时打包当前目录）" aria-label="打包下载"><span class="material-symbols-rounded">folder_zip</span></button>
             <button type="button" class="icon-btn" data-action="terminal" title="在终端中打开" aria-label="在终端中打开"><span class="material-symbols-rounded">terminal</span></button>
           </div>
         </div>
@@ -119,8 +120,55 @@ function mount(container, ctx) {
   const upBtn = container.querySelector('[data-action="up"]');
   const refreshBtn = container.querySelector('[data-action="refresh"]');
   const hiddenBtn = container.querySelector('[data-action="hidden"]');
+  const archiveBtn = container.querySelector('.fm-archive-btn');
 
   let lastVisibleEntries = [];
+  let lastAnchorName = null;
+  const dirSizes = new Map();
+  const sizeRequests = new Map();
+  let archiveBusy = false;
+
+  function selectedNames() {
+    return new Set(
+      [...listEl.querySelectorAll('.fm-row.selected')].map((row) => row.dataset.name),
+    );
+  }
+
+  function formatDirSize(entry) {
+    const cached = dirSizes.get(entry.path);
+    if (!cached) return '计算中…';
+    if (cached.error) return '—';
+    return `${cached.truncated ? '≥ ' : ''}${formatBytes(cached.size)}`;
+  }
+
+  function requestDirSizes(targetEntries) {
+    for (const entry of targetEntries) {
+      if (!entry.isDir || entry.broken) continue;
+      if (dirSizes.has(entry.path) || sizeRequests.has(entry.path)) continue;
+      sizeRequests.set(entry.path, true);
+      api.dirSize(entry.path)
+        .then((data) => {
+          dirSizes.set(entry.path, { size: data?.size || 0, truncated: Boolean(data?.truncated) });
+        })
+        .catch(() => {
+          dirSizes.set(entry.path, { error: true });
+        })
+        .finally(() => {
+          sizeRequests.delete(entry.path);
+          if (destroyed) return;
+          updateSizeCells(entry.path);
+        });
+    }
+  }
+
+  function updateSizeCells(pathValue) {
+    for (const row of listEl.querySelectorAll('.fm-row')) {
+      const entry = entries.find((item) => item.name === row.dataset.name);
+      if (!entry || entry.path !== pathValue) continue;
+      const sizeCell = row.querySelector('.fm-col-size');
+      if (sizeCell) sizeCell.textContent = formatDirSize(entry);
+    }
+  }
 
   function updateNavState() {
     backBtn.disabled = histIndex <= 0;
@@ -181,6 +229,7 @@ function mount(container, ctx) {
           </button>
         `;
         const linkMark = entry.isSymlink ? `<span class="material-symbols-rounded fm-link-mark" title="符号链接${entry.broken ? '（目标不存在）' : ''}">link</span>` : '';
+        const sizeText = entry.isDir ? (entry.broken ? '—' : formatDirSize(entry)) : formatBytes(entry.size);
         return `
           <div class="fm-row${entry.broken ? ' broken' : ''}" data-name="${escapeHtml(entry.name)}" tabindex="0" role="option" aria-selected="false">
             <span class="fm-col-name">
@@ -188,7 +237,7 @@ function mount(container, ctx) {
               <span class="fm-name">${escapeHtml(entry.name)}</span>
               ${linkMark}
             </span>
-            <span class="fm-col-size">${entry.isDir ? '—' : formatBytes(entry.size)}</span>
+            <span class="fm-col-size">${sizeText}</span>
             <span class="fm-col-time">${formatDateTime(entry.mtimeMs)}</span>
             <span class="fm-col-mode">${escapeHtml(entry.mode || '-')}</span>
             <span class="fm-col-actions">
@@ -207,6 +256,7 @@ function mount(container, ctx) {
         `;
       }).join('');
     }
+    requestDirSizes(visible);
     const total = entries.length;
     countEl.textContent = `共 ${total} 项${visible.length !== total ? `，显示 ${visible.length} 项` : ''}`;
     pathStatusEl.textContent = cwd;
@@ -214,12 +264,52 @@ function mount(container, ctx) {
     updateSidebarActive();
   }
 
-  function setSelected(name) {
-    for (const row of listEl.querySelectorAll('.fm-row')) {
-      const selected = row.dataset.name === name;
-      row.classList.toggle('selected', selected);
-      row.setAttribute('aria-selected', selected ? 'true' : 'false');
+  /**
+   * Update selection. `mode` is 'single' (default), 'toggle' (Ctrl/Cmd-click)
+   * or 'range' (Shift-click). Selection state lives in the DOM (`.selected`),
+   * so selection survives re-renders without extra bookkeeping.
+   */
+  function selectRow(row, mode = 'single') {
+    if (!row) {
+      for (const item of listEl.querySelectorAll('.fm-row')) {
+        item.classList.remove('selected');
+        item.setAttribute('aria-selected', 'false');
+      }
+      return;
     }
+    const name = row.dataset.name;
+    if (mode === 'toggle') {
+      const next = !row.classList.contains('selected');
+      row.classList.toggle('selected', next);
+      row.setAttribute('aria-selected', next ? 'true' : 'false');
+      if (next) lastAnchorName = name;
+      return;
+    }
+    if (mode === 'range' && lastAnchorName) {
+      const names = lastVisibleEntries.map((entry) => entry.name);
+      const from = names.indexOf(lastAnchorName);
+      const to = names.indexOf(name);
+      if (from >= 0 && to >= 0) {
+        const [start, end] = from < to ? [from, to] : [to, from];
+        const range = new Set(names.slice(start, end + 1));
+        for (const item of listEl.querySelectorAll('.fm-row')) {
+          const on = range.has(item.dataset.name);
+          item.classList.toggle('selected', on);
+          item.setAttribute('aria-selected', on ? 'true' : 'false');
+        }
+        return;
+      }
+    }
+    for (const item of listEl.querySelectorAll('.fm-row')) {
+      const on = item.dataset.name === name;
+      item.classList.toggle('selected', on);
+      item.setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+    lastAnchorName = name;
+  }
+
+  function setSelected(name) {
+    selectRow(name ? listEl.querySelector(`.fm-row[data-name="${CSS.escape(name)}"]`) : null);
   }
 
   function findEntry(name) {
@@ -442,13 +532,45 @@ function mount(container, ctx) {
     await load(cwd, { pushHistory: false });
   }
 
+  async function archiveSelection() {
+    if (archiveBusy) return;
+    const names = selectedNames();
+    const targets = names.size > 0
+      ? [...names].map((name) => findEntry(name)).filter((entry) => entry && !entry.broken)
+      : lastVisibleEntries.filter((entry) => !entry.broken);
+    if (targets.length === 0) {
+      toast('没有可打包的项目', 2);
+      return;
+    }
+    archiveBusy = true;
+    archiveBtn.disabled = true;
+    archiveBtn.classList.add('spinning');
+    const loadIndex = loading(`正在打包 ${targets.length} 项...`);
+    try {
+      const zipName = `${basename(cwd) || 'archive'}.zip`;
+      await api.downloadArchive(targets.map((entry) => entry.path), { base: cwd, name: zipName });
+      if (!destroyed) toast(`已开始下载 ${zipName}`, 1);
+    } catch (error) {
+      if (!destroyed) toast(errorMessage(error, '打包失败'), 2);
+    } finally {
+      archiveBusy = false;
+      archiveBtn.disabled = false;
+      archiveBtn.classList.remove('spinning');
+      closeLoading(loadIndex);
+    }
+  }
+
   listEl.addEventListener('click', (event) => {
     const actionBtn = event.target.closest('[data-row-action]');
     const row = event.target.closest('.fm-row');
-    if (!row) return;
+    if (!row) {
+      if (!event.target.closest('.fm-row')) setSelected(null);
+      return;
+    }
     const entry = findEntry(row.dataset.name);
     if (!entry) return;
-    setSelected(entry.name);
+    const mode = event.shiftKey ? 'range' : event.ctrlKey || event.metaKey ? 'toggle' : 'single';
+    selectRow(row, mode);
     if (!actionBtn) return;
     event.stopPropagation();
     const action = actionBtn.dataset.rowAction;
@@ -520,6 +642,7 @@ function mount(container, ctx) {
     else if (action === 'new-folder') createFolder();
     else if (action === 'new-file') createFile();
     else if (action === 'upload') fileInputEl.click();
+    else if (action === 'archive') archiveSelection();
     else if (action === 'terminal') ctx.launch('terminal', { cwd });
   });
 
@@ -558,10 +681,6 @@ function mount(container, ctx) {
     appEl.classList.remove('dragging');
     const files = [...(event.dataTransfer?.files || [])];
     if (files.length > 0) uploadFiles(files);
-  });
-
-  listEl.addEventListener('click', (event) => {
-    if (!event.target.closest('.fm-row')) setSelected(null);
   });
 
   renderBreadcrumb();

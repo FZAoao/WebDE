@@ -106,6 +106,65 @@ export const api = {
     if (inline) params.set('inline', '1');
     return `/api/download?${params.toString()}`;
   },
+  dirSize(path) {
+    const params = new URLSearchParams({ path });
+    return request('GET', `/api/du?${params.toString()}`);
+  },
+  /**
+   * Build a ZIP archive of the given paths and trigger a browser download.
+   * The response is binary, so fetch it manually and hand a blob URL to the
+   * browser — this keeps the CSRF header and surfaces server errors as
+   * proper API errors instead of navigating to an error page.
+   */
+  async downloadArchive(paths, { base, name } = {}) {
+    const headers = { Accept: 'application/zip' };
+    if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+    let response;
+    try {
+      response = await fetch('/api/archive', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paths, base, name }),
+      });
+    } catch {
+      throw new ApiError('无法连接到服务器，请检查服务是否正在运行', 0);
+    }
+    if (!response.ok) {
+      let message = `打包失败（HTTP ${response.status}）`;
+      try {
+        const payload = await response.json();
+        if (payload?.error) message = payload.error;
+      } catch {
+        /* ignore */
+      }
+      if (response.status === 401) {
+        window.dispatchEvent(new CustomEvent('webde:unauthorized'));
+      }
+      throw new ApiError(message, response.status);
+    }
+    const blob = await response.blob();
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const utf8Match = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+    const asciiMatch = /filename="([^"]+)"/i.exec(disposition);
+    let filename = 'archive.zip';
+    if (utf8Match) {
+      try { filename = decodeURIComponent(utf8Match[1]); } catch { /* keep default */ }
+    } else if (asciiMatch) {
+      filename = asciiMatch[1];
+    }
+    const url = URL.createObjectURL(blob);
+    try {
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  },
 };
 
 export async function fileToBase64(file) {
