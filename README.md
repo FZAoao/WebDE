@@ -69,7 +69,7 @@ nano start.sh
 │   ├── files.js         # 路径安全校验与文件操作
 │   ├── system.js        # 系统信息、磁盘、网络与进程
 │   ├── exec.js          # 简单 Shell 命令执行与超时控制
-│   ├── ws.js            # 手写 WebSocket 服务端实现
+│   ├── ws.js            # 手写 WebSocket 服务端实现 基于 Google Material Design 3
 │   ├── terminal.js      # 终端会话封装（Python PTY / script 回退）
 │   └── pty_bridge.py    # Python 伪终端桥接进程
 └── public/
@@ -115,4 +115,4 @@ nano start.sh
 
 ## License
 
-[MIT](./LICENSE)
+[GNU GPL v3.0](./LICENSE)
