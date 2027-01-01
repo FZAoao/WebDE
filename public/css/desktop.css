@@ -157,6 +157,102 @@ html[data-theme="light"] {
   --chart-grid: rgba(31, 31, 31, 0.09);
 }
 
+html[data-accent="purple"] {
+  --accent: #D0BCFF;
+  --accent-hover: #E3D7FF;
+  --on-accent: #381E72;
+  --accent-container: #4F378B;
+  --on-accent-container: #EADDFF;
+  --accent-soft: rgba(208, 188, 255, 0.16);
+  --accent-text: #D0BCFF;
+  --active: rgba(208, 188, 255, 0.16);
+  --ripple-color: rgba(208, 188, 255, 0.22);
+}
+
+html[data-theme="light"][data-accent="purple"] {
+  --accent: #6750A4;
+  --accent-hover: #4F378B;
+  --on-accent: #FFFFFF;
+  --accent-container: #EADDFF;
+  --on-accent-container: #21005D;
+  --accent-soft: rgba(103, 80, 164, 0.12);
+  --accent-text: #6750A4;
+  --active: rgba(103, 80, 164, 0.12);
+  --ripple-color: rgba(103, 80, 164, 0.16);
+}
+
+html[data-accent="green"] {
+  --accent: #A8DAB5;
+  --accent-hover: #C1E8C9;
+  --on-accent: #0B3D1D;
+  --accent-container: #1B5E34;
+  --on-accent-container: #C8E6C9;
+  --accent-soft: rgba(168, 218, 181, 0.16);
+  --accent-text: #A8DAB5;
+  --active: rgba(168, 218, 181, 0.16);
+  --ripple-color: rgba(168, 218, 181, 0.22);
+}
+
+html[data-theme="light"][data-accent="green"] {
+  --accent: #2E7D32;
+  --accent-hover: #1B5E20;
+  --on-accent: #FFFFFF;
+  --accent-container: #C8E6C9;
+  --on-accent-container: #0D3818;
+  --accent-soft: rgba(46, 125, 50, 0.12);
+  --accent-text: #2E7D32;
+  --active: rgba(46, 125, 50, 0.12);
+  --ripple-color: rgba(46, 125, 50, 0.16);
+}
+
+html[data-accent="rose"] {
+  --accent: #FFB1C1;
+  --accent-hover: #FFC9D2;
+  --on-accent: #5C1124;
+  --accent-container: #7D2940;
+  --on-accent-container: #FFD9E1;
+  --accent-soft: rgba(255, 177, 193, 0.16);
+  --accent-text: #FFB1C1;
+  --active: rgba(255, 177, 193, 0.16);
+  --ripple-color: rgba(255, 177, 193, 0.22);
+}
+
+html[data-theme="light"][data-accent="rose"] {
+  --accent: #B3264D;
+  --accent-hover: #8C1D3D;
+  --on-accent: #FFFFFF;
+  --accent-container: #FFD9E1;
+  --on-accent-container: #3E001D;
+  --accent-soft: rgba(179, 38, 77, 0.12);
+  --accent-text: #B3264D;
+  --active: rgba(179, 38, 77, 0.12);
+  --ripple-color: rgba(179, 38, 77, 0.16);
+}
+
+html[data-accent="orange"] {
+  --accent: #FFB68A;
+  --accent-hover: #FFCCAA;
+  --on-accent: #4A2000;
+  --accent-container: #693500;
+  --on-accent-container: #FFDBC8;
+  --accent-soft: rgba(255, 182, 138, 0.16);
+  --accent-text: #FFB68A;
+  --active: rgba(255, 182, 138, 0.16);
+  --ripple-color: rgba(255, 182, 138, 0.22);
+}
+
+html[data-theme="light"][data-accent="orange"] {
+  --accent: #A54800;
+  --accent-hover: #843900;
+  --on-accent: #FFFFFF;
+  --accent-container: #FFDBC8;
+  --on-accent-container: #311300;
+  --accent-soft: rgba(165, 72, 0, 0.12);
+  --accent-text: #A54800;
+  --active: rgba(165, 72, 0, 0.12);
+  --ripple-color: rgba(165, 72, 0, 0.16);
+}
+
 /* --------------------------------------------------------------------------
    Material You / Pixel Wallpapers
    -------------------------------------------------------------------------- */
@@ -4247,6 +4343,55 @@ html[data-theme="light"] .login-hint {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
+
+.accent-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 10px;
+}
+
+.accent-swatch {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--text-dim);
+  text-align: left;
+  transition: border-color var(--transition), box-shadow var(--transition), transform var(--dur-med) var(--md-ease-spring);
+}
+
+.accent-swatch:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+
+.accent-swatch.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  color: var(--text);
+}
+
+.accent-preview {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--swatch-color);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.accent-check {
+  margin-left: auto;
+  color: var(--accent-text);
+  font-size: 17px;
+  opacity: 0;
+}
+
+.accent-swatch.active .accent-check { opacity: 1; }
 
 .wp-swatch {
   position: relative;

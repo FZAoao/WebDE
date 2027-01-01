@@ -1,4 +1,4 @@
-import { loadPrefs, savePrefs, THEMES, WALLPAPERS } from '../prefs.js';
+import { loadPrefs, savePrefs, THEMES, ACCENT_COLORS, WALLPAPERS } from '../prefs.js';
 import { escapeHtml } from '../utils.js';
 import { toast } from '../ui.js';
 
@@ -33,6 +33,22 @@ function mount(container, ctx) {
                   <span class="material-symbols-rounded m3-seg-check" aria-hidden="true">check</span>
                   <span class="material-symbols-rounded m3-seg-icon" aria-hidden="true">${themeIcons[theme.id] || 'contrast'}</span>
                   <span>${escapeHtml(theme.name)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-label">
+              <strong>界面主题色</strong>
+              <p>选择桌面与应用的强调色，立即生效并保存在当前浏览器。</p>
+            </div>
+            <div class="accent-grid" role="group" aria-label="界面主题色">
+              ${ACCENT_COLORS.map((accent) => `
+                <button type="button" class="accent-swatch${prefs.accent === accent.id ? ' active' : ''}" data-accent="${escapeHtml(accent.id)}" aria-pressed="${prefs.accent === accent.id ? 'true' : 'false'}">
+                  <span class="accent-preview" style="--swatch-color:${escapeHtml(accent.color)}" aria-hidden="true"></span>
+                  <span>${escapeHtml(accent.name)}</span>
+                  <span class="material-symbols-rounded accent-check" aria-hidden="true">check</span>
                 </button>
               `).join('')}
             </div>
@@ -92,6 +108,7 @@ function mount(container, ctx) {
   `;
 
   const themeFormEl = container.querySelector('.settings-theme-form');
+  const accentGridEl = container.querySelector('.accent-grid');
   const wallpaperGridEl = container.querySelector('.wallpaper-grid');
 
   function updateControls(nextPrefs) {
@@ -99,6 +116,11 @@ function mount(container, ctx) {
       const active = btn.dataset.theme === nextPrefs.theme;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-checked', active ? 'true' : 'false');
+    }
+    for (const button of accentGridEl.querySelectorAll('.accent-swatch')) {
+      const active = button.dataset.accent === nextPrefs.accent;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
     }
     for (const button of wallpaperGridEl.querySelectorAll('.wp-swatch')) {
       const active = button.dataset.wallpaper === nextPrefs.wallpaper;
@@ -127,6 +149,15 @@ function mount(container, ctx) {
     prefs = savePrefs({ theme: nextTheme });
     updateControls(prefs);
     toast(`已切换为${nextTheme === 'dark' ? '深色' : '浅色'}主题`, 1, 1400);
+  });
+
+  accentGridEl.addEventListener('click', (event) => {
+    const button = event.target.closest('.accent-swatch');
+    if (!button || button.dataset.accent === prefs.accent) return;
+    prefs = savePrefs({ accent: button.dataset.accent });
+    updateControls(prefs);
+    const name = ACCENT_COLORS.find((item) => item.id === button.dataset.accent)?.name || '';
+    if (name) toast(`已切换为${name}主题色`, 1, 1400);
   });
 
   wallpaperGridEl.addEventListener('click', (event) => {

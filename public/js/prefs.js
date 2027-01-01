@@ -5,6 +5,14 @@ export const THEMES = [
   { id: 'light', name: '浅色' },
 ];
 
+export const ACCENT_COLORS = [
+  { id: 'blue', name: '海蓝', color: '#4285F4' },
+  { id: 'purple', name: '薰衣草', color: '#8E63CE' },
+  { id: 'green', name: '薄荷绿', color: '#388E5A' },
+  { id: 'rose', name: '玫瑰红', color: '#C34867' },
+  { id: 'orange', name: '暖橙', color: '#D46A22' },
+];
+
 export const WALLPAPERS = [
   { id: 'aurora', name: '极光' },
   { id: 'midnight', name: '午夜' },
@@ -15,12 +23,13 @@ export const WALLPAPERS = [
   { id: 'custom', name: '自定义图片' },
 ];
 
-const DEFAULT_PREFS = { theme: 'dark', wallpaper: 'aurora', wallpaperImage: '' };
+const DEFAULT_PREFS = { theme: 'dark', accent: 'blue', wallpaper: 'aurora', wallpaperImage: '' };
 
 function normalizePrefs(value) {
   const prefs = { ...DEFAULT_PREFS };
   if (value && typeof value === 'object') {
     if (THEMES.some((theme) => theme.id === value.theme)) prefs.theme = value.theme;
+    if (ACCENT_COLORS.some((accent) => accent.id === value.accent)) prefs.accent = value.accent;
     if (WALLPAPERS.some((wallpaper) => wallpaper.id === value.wallpaper)) prefs.wallpaper = value.wallpaper;
     if (typeof value.wallpaperImage === 'string') prefs.wallpaperImage = value.wallpaperImage;
   }
@@ -39,6 +48,7 @@ export function loadPrefs() {
 export function applyPrefs(prefs = loadPrefs()) {
   const normalized = normalizePrefs(prefs);
   document.documentElement.dataset.theme = normalized.theme;
+  document.documentElement.dataset.accent = normalized.accent;
   document.documentElement.dataset.wallpaper = normalized.wallpaper;
   document.documentElement.style.colorScheme = normalized.theme;
   if (normalized.wallpaper === 'custom' && normalized.wallpaperImage) {
