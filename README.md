@@ -1,6 +1,6 @@
 # WebDE
 
-一个在 Web 上运行的服务器面板，提供类似 Linux 桌面环境的操作体验，基于 [LayUI](https://layui.dev/) 2.14.0 构建。
+一个在 Web 上运行的服务器面板，提供类似 Linux 桌面环境的操作体验，基于  基于 Google Material Design 3 构建。
 
 ## 功能特性
 
