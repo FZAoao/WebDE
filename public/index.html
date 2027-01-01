@@ -4,26 +4,40 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark light">
-  <meta name="description" content="WebDE - 一个在 Web 上运行的 Linux 风格服务器面板">
+  <meta name="description" content="WebDE - 基于 Google Material Design 3 构建的 Web 服务器桌面面板">
   <title>WebDE · 服务器面板</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2316baaa'/%3E%3Cpath d='M16 22h32v18H16z' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M22 46h20M32 40v6' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='23' cy='31' r='2.5' fill='%23fff'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/vendor/layui/css/layui.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%234285F4'/%3E%3Cpath d='M16 21h32v19H16z' fill='none' stroke='%23fff' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M22 47h20M32 40v7' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='30.5' r='2.6' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500;600&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..500,0..1,0&display=swap">
   <link rel="stylesheet" href="/css/desktop.css">
 </head>
 <body>
   <div id="boot-screen" class="boot-screen">
-    <div class="boot-logo"><i class="layui-icon layui-icon-engine" aria-hidden="true"></i></div>
+    <div class="boot-logo">
+      <span class="material-symbols-rounded" aria-hidden="true">deployed_code</span>
+    </div>
     <div class="boot-name">WebDE</div>
     <div class="boot-status">
-      <i class="layui-icon layui-icon-loading layui-anim layui-anim-rotate layui-anim-loop" aria-hidden="true"></i>
+      <svg class="m3-spinner m3-spinner-sm m3-spinner-google" viewBox="0 0 48 48" aria-hidden="true">
+        <circle class="m3-spinner-track" cx="24" cy="24" r="18" fill="none" stroke-width="4"/>
+        <circle class="m3-spinner-arc" cx="24" cy="24" r="18" fill="none" stroke-width="4" stroke-linecap="round"/>
+      </svg>
       <span>正在启动服务器面板...</span>
     </div>
   </div>
 
   <div id="login-screen" class="login-screen hidden" aria-hidden="true">
     <div class="login-top">
-      <div class="login-host"><i class="layui-icon layui-icon-website" aria-hidden="true"></i><span id="login-hostname">server</span></div>
-      <div class="login-brand"><i class="layui-icon layui-icon-engine" aria-hidden="true"></i>WebDE <small>Server Panel</small></div>
+      <div class="login-host">
+        <span class="material-symbols-rounded" aria-hidden="true">dns</span>
+        <span id="login-hostname">server</span>
+      </div>
+      <div class="login-brand">
+        <span class="google-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>WebDE</span>
+        <small>Server Panel</small>
+      </div>
     </div>
     <div class="login-center">
       <div class="login-clock">
@@ -31,22 +45,28 @@
         <div class="login-date" id="login-date"></div>
       </div>
       <div class="login-card">
-        <div class="login-avatar"><i class="layui-icon layui-icon-user" aria-hidden="true"></i></div>
+        <div class="login-avatar">
+          <span class="material-symbols-rounded" aria-hidden="true">person</span>
+        </div>
         <h1 id="login-title">登录到 WebDE</h1>
         <p class="login-sub"><span id="login-username">admin</span>@<span id="login-host">server</span> · 请输入访问密码</p>
         <form id="login-form" class="login-form" autocomplete="off">
           <div class="login-field">
-            <i class="layui-icon layui-icon-password" aria-hidden="true"></i>
+            <span class="material-symbols-rounded" aria-hidden="true">lock</span>
             <input id="login-password" class="login-input" type="password" placeholder="请输入访问密码" autocomplete="current-password" aria-label="访问密码" required>
-            <button type="button" id="login-toggle-pwd" class="login-eye" title="显示密码" aria-label="显示密码"><i class="layui-icon layui-icon-eye-invisible" aria-hidden="true"></i></button>
+            <button type="button" id="login-toggle-pwd" class="login-eye" title="显示密码" aria-label="显示密码">
+              <span class="material-symbols-rounded" aria-hidden="true">visibility_off</span>
+            </button>
           </div>
           <div class="login-error" id="login-error" role="alert" hidden></div>
           <button type="submit" id="login-submit" class="login-submit">
             <span class="login-submit-text">登录</span>
-            <i class="layui-icon layui-icon-loading layui-anim layui-anim-rotate layui-anim-loop login-spinner" aria-hidden="true" hidden></i>
+            <svg class="m3-spinner m3-spinner-xs login-spinner" viewBox="0 0 48 48" aria-hidden="true" hidden>
+              <circle class="m3-spinner-arc" cx="24" cy="24" r="18" fill="none" stroke-width="5" stroke-linecap="round"/>
+            </svg>
           </button>
         </form>
-        <div class="login-hint">基于 LayUI 构建 · 会话通过 HttpOnly Cookie 保护</div>
+        <div class="login-hint">Material Design 3 · 会话通过 HttpOnly Cookie 保护</div>
       </div>
     </div>
     <div class="login-footer">WebDE Server Panel · <span id="login-footer-host">server</span></div>
@@ -56,7 +76,7 @@
     <header id="topbar" class="topbar">
       <div class="topbar-left">
         <button type="button" id="start-btn" class="start-btn" title="应用程序" aria-label="打开应用程序菜单" aria-expanded="false" aria-haspopup="menu">
-          <i class="layui-icon layui-icon-app" aria-hidden="true"></i>
+          <span class="material-symbols-rounded" aria-hidden="true">apps</span>
           <span>应用</span>
         </button>
         <div class="topbar-divider" aria-hidden="true"></div>
@@ -65,8 +85,8 @@
       <div id="task-list" class="task-list" role="toolbar" aria-label="打开的窗口"></div>
       <div class="topbar-right">
         <button type="button" id="tray-stats" class="tray-stats" title="系统资源">
-          <span class="tray-stat"><i class="layui-icon layui-icon-engine" aria-hidden="true"></i><span id="tray-cpu">--</span></span>
-          <span class="tray-stat"><i class="layui-icon layui-icon-chart" aria-hidden="true"></i><span id="tray-mem">--</span></span>
+          <span class="tray-stat"><span class="material-symbols-rounded" aria-hidden="true">memory</span><span id="tray-cpu">--</span></span>
+          <span class="tray-stat"><span class="material-symbols-rounded" aria-hidden="true">donut_large</span><span id="tray-mem">--</span></span>
         </button>
         <button type="button" id="tray-clock" class="tray-clock" title="服务器信息">
           <span id="tray-date" class="tray-date"></span>
@@ -75,7 +95,7 @@
         <button type="button" id="tray-user" class="tray-user" title="用户菜单" aria-haspopup="menu" aria-expanded="false">
           <span class="tray-avatar">U</span>
           <span class="tray-username">user</span>
-          <i class="layui-icon layui-icon-down" aria-hidden="true"></i>
+          <span class="material-symbols-rounded tray-chevron" aria-hidden="true">expand_more</span>
         </button>
       </div>
     </header>
@@ -88,7 +108,7 @@
     <div id="start-menu" class="start-menu" hidden>
       <div class="start-head">
         <div class="start-brand">
-          <span class="start-logo"><i class="layui-icon layui-icon-engine" aria-hidden="true"></i></span>
+          <span class="start-logo"><span class="material-symbols-rounded" aria-hidden="true">deployed_code</span></span>
           <div>
             <strong>WebDE <small class="start-version">v1.0.0</small></strong>
             <span class="start-host">server</span>
@@ -96,7 +116,7 @@
         </div>
       </div>
       <label class="start-search">
-        <i class="layui-icon layui-icon-search" aria-hidden="true"></i>
+        <span class="material-symbols-rounded" aria-hidden="true">search</span>
         <input class="start-search-input" type="search" placeholder="搜索应用..." autocomplete="off" spellcheck="false" aria-label="搜索应用">
       </label>
       <div class="start-apps"></div>
@@ -107,9 +127,9 @@
           <span class="start-username">user@server</span>
         </div>
         <div class="start-power">
-          <button type="button" data-start-action="settings" title="设置" aria-label="打开设置"><i class="layui-icon layui-icon-set" aria-hidden="true"></i></button>
-          <button type="button" data-start-action="lock" title="锁定屏幕" aria-label="锁定屏幕"><i class="layui-icon layui-icon-lock" aria-hidden="true"></i></button>
-          <button type="button" data-start-action="logout" title="退出登录" aria-label="退出登录" class="danger"><i class="layui-icon layui-icon-logout" aria-hidden="true"></i></button>
+          <button type="button" data-start-action="settings" title="设置" aria-label="打开设置"><span class="material-symbols-rounded" aria-hidden="true">settings</span></button>
+          <button type="button" data-start-action="lock" title="锁定屏幕" aria-label="锁定屏幕"><span class="material-symbols-rounded" aria-hidden="true">lock</span></button>
+          <button type="button" data-start-action="logout" title="退出登录" aria-label="退出登录" class="danger"><span class="material-symbols-rounded" aria-hidden="true">logout</span></button>
         </div>
       </div>
     </div>
@@ -118,7 +138,6 @@
     <div id="context-menu" class="context-menu" hidden></div>
   </div>
 
-  <script src="/vendor/layui/layui.js"></script>
   <script type="module" src="/js/main.js"></script>
 </body>
 </html>

@@ -68,16 +68,16 @@ function mount(container, ctx) {
         </div>
         <div class="term-actions">
           <button type="button" class="term-action term-copy" title="复制选中内容 (Ctrl+Shift+C)" aria-label="复制">
-            <i class="layui-icon layui-icon-template-1" aria-hidden="true"></i><span>复制</span>
+            <span class="material-symbols-rounded" aria-hidden="true">content_copy</span><span>复制</span>
           </button>
           <button type="button" class="term-action term-paste" title="粘贴 (Ctrl+Shift+V)" aria-label="粘贴">
-            <i class="layui-icon layui-icon-export" aria-hidden="true"></i><span>粘贴</span>
+            <span class="material-symbols-rounded" aria-hidden="true">content_paste</span><span>粘贴</span>
           </button>
           <button type="button" class="term-action term-clear" title="清屏 (Ctrl+L)" aria-label="清屏">
-            <i class="layui-icon layui-icon-clear" aria-hidden="true"></i><span>清屏</span>
+            <span class="material-symbols-rounded" aria-hidden="true">delete_sweep</span><span>清屏</span>
           </button>
           <button type="button" class="term-action term-restart" title="重启终端会话" aria-label="重启终端">
-            <i class="layui-icon layui-icon-refresh" aria-hidden="true"></i><span>重启</span>
+            <span class="material-symbols-rounded" aria-hidden="true">restart_alt</span><span>重启</span>
           </button>
         </div>
       </div>
@@ -87,7 +87,7 @@ function mount(container, ctx) {
         <div class="term-scrollbar is-hidden" aria-hidden="true"><div class="term-scrollbar-thumb"></div></div>
         <div class="term-overlay" hidden>
           <div class="term-overlay-card">
-            <i class="layui-icon layui-icon-console term-overlay-icon" aria-hidden="true"></i>
+            <span class="material-symbols-rounded term-overlay-icon" aria-hidden="true">terminal</span>
             <div class="term-overlay-title"></div>
             <div class="term-overlay-msg"></div>
             <button type="button" class="term-overlay-btn">重新连接</button>
@@ -1253,8 +1253,8 @@ export default {
   id: 'terminal',
   name: '终端',
   description: '交互式 Shell 终端',
-  icon: 'layui-icon-console',
-  color: '#63d68a',
+  icon: 'terminal',
+  color: '#34A853',
   defaultSize: { width: 900, height: 560 },
   minSize: { width: 420, height: 280 },
   mount,

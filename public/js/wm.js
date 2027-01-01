@@ -61,17 +61,17 @@ export class WindowManager {
     el.setAttribute('aria-label', app.name);
     el.dataset.app = app.id;
 
-    const color = app.color || '#6ea8ff';
+    const color = app.color || '#4285F4';
     el.innerHTML = `
       <header class="win-titlebar">
         <div class="win-title">
-          <i class="layui-icon ${app.icon}" style="color:${color}" aria-hidden="true"></i>
+          <span class="material-symbols-rounded win-app-icon" style="color:${color}" aria-hidden="true">${app.icon}</span>
           <span class="win-title-text">${escapeHtml(app.name)}</span>
         </div>
         <div class="win-actions">
-          <button type="button" class="win-btn win-min" title="最小化" aria-label="最小化"><i class="layui-icon layui-icon-subtraction"></i></button>
-          <button type="button" class="win-btn win-max" title="最大化" aria-label="最大化"><i class="layui-icon layui-icon-screen-full"></i></button>
-          <button type="button" class="win-btn win-close" title="关闭" aria-label="关闭"><i class="layui-icon layui-icon-close"></i></button>
+          <button type="button" class="win-btn win-min" title="最小化" aria-label="最小化"><span class="material-symbols-rounded">remove</span></button>
+          <button type="button" class="win-btn win-max" title="最大化" aria-label="最大化"><span class="material-symbols-rounded">open_in_full</span></button>
+          <button type="button" class="win-btn win-close" title="关闭" aria-label="关闭"><span class="material-symbols-rounded">close</span></button>
         </div>
       </header>
       <div class="win-body"></div>
@@ -90,7 +90,7 @@ export class WindowManager {
     taskEl.dataset.winId = id;
     taskEl.title = app.name;
     taskEl.innerHTML = `
-      <i class="layui-icon ${app.icon}" style="color:${color}" aria-hidden="true"></i>
+      <span class="material-symbols-rounded" style="color:${color}" aria-hidden="true">${app.icon}</span>
       <span class="task-label">${escapeHtml(app.name)}</span>
       <span class="task-dot" aria-hidden="true"></span>
     `;
@@ -117,6 +117,8 @@ export class WindowManager {
       appCleanup: null,
       onRelaunch: null,
       closing: false,
+      _minTimer: null,
+      _morphTimer: null,
     };
 
     const ctx = {
@@ -143,7 +145,8 @@ export class WindowManager {
     if (compact) {
       win.maximized = true;
       el.classList.add('maximized');
-      win.maxBtn.querySelector('i').className = 'layui-icon layui-icon-screen-restore';
+      const iconEl = win.maxBtn.querySelector('.material-symbols-rounded');
+      iconEl.textContent = 'close_fullscreen';
       win.maxBtn.title = '还原';
       win.maxBtn.setAttribute('aria-label', '还原');
     } else {
@@ -169,7 +172,7 @@ export class WindowManager {
         }
       } catch (error) {
         console.error(`[WebDE] 挂载应用 ${app.id} 失败:`, error);
-        bodyEl.innerHTML = '<div class="app-error"><i class="layui-icon layui-icon-face-cry"></i><p>应用加载失败</p></div>';
+        bodyEl.innerHTML = '<div class="app-error"><span class="material-symbols-rounded">sentiment_dissatisfied</span><p>应用加载失败</p></div>';
         toast(error?.message || '应用加载失败', 2);
       }
     }
@@ -206,6 +209,7 @@ export class WindowManager {
       if (event.button !== 0 || event.target.closest('button') || win.maximized) return;
       event.preventDefault();
       this.focusWindow(id);
+      el.classList.remove('window-morphing');
 
       const startX = event.clientX;
       const startY = event.clientY;
@@ -215,6 +219,8 @@ export class WindowManager {
       const layerH = this.layerEl.clientHeight;
       const winW = el.offsetWidth;
 
+      el.classList.add('is-dragging');
+
       const onMove = (moveEvent) => {
         const nextLeft = clamp(origLeft + moveEvent.clientX - startX, -(winW - 120), layerW - 72);
         const nextTop = clamp(origTop + moveEvent.clientY - startY, 0, Math.max(0, layerH - 40));
@@ -222,6 +228,7 @@ export class WindowManager {
         el.style.top = `${nextTop}px`;
       };
       const onEnd = () => {
+        el.classList.remove('is-dragging');
         titlebar.removeEventListener('pointermove', onMove);
         titlebar.removeEventListener('pointerup', onEnd);
         titlebar.removeEventListener('pointercancel', onEnd);
@@ -249,6 +256,7 @@ export class WindowManager {
         event.preventDefault();
         event.stopPropagation();
         this.focusWindow(id);
+        el.classList.remove('window-morphing');
 
         const start = {
           x: event.clientX,
@@ -326,11 +334,14 @@ export class WindowManager {
 
   focusWindow(id) {
     const win = this.windows.get(id);
-    if (!win) return;
+    if (!win || win.closing) return;
     const wasMinimized = win.minimized;
     if (win.minimized) {
+      clearTimeout(win._minTimer);
       win.minimized = false;
-      win.el.classList.remove('minimized');
+      win.el.classList.remove('minimized', 'window-minimizing');
+      win.el.classList.add('window-restoring');
+      setTimeout(() => win.el.classList.remove('window-restoring'), 260);
     }
     const changed = this.activeId !== id || wasMinimized;
     this.activeId = id;
@@ -358,12 +369,22 @@ export class WindowManager {
 
   minimizeWindow(id) {
     const win = this.windows.get(id);
-    if (!win || win.minimized) return;
+    if (!win || win.minimized || win.closing) return;
     win.minimized = true;
-    win.el.classList.add('minimized');
-    win.el.classList.remove('active');
+    win.el.classList.remove('active', 'window-restoring');
+    win.el.classList.add('window-minimizing');
     win.taskEl.classList.remove('active');
     win.taskEl.classList.add('minimized');
+
+    clearTimeout(win._minTimer);
+    win._minTimer = setTimeout(() => {
+      if (win.minimized) {
+        win.el.classList.add('minimized');
+        win.el.classList.remove('window-minimizing');
+        win.el.setAttribute('aria-hidden', 'true');
+      }
+    }, 190);
+
     if (this.activeId === id) {
       this.activeId = null;
       const next = this.topWindow();
@@ -374,7 +395,7 @@ export class WindowManager {
   topWindow() {
     let top = null;
     for (const win of this.windows.values()) {
-      if (win.minimized) continue;
+      if (win.minimized || win.closing) continue;
       if (!top || Number(win.el.style.zIndex || 0) > Number(top.el.style.zIndex || 0)) top = win;
     }
     return top;
@@ -394,8 +415,13 @@ export class WindowManager {
 
   toggleMaximize(id) {
     const win = this.windows.get(id);
-    if (!win) return;
-    const icon = win.maxBtn.querySelector('i');
+    if (!win || win.closing) return;
+    const icon = win.maxBtn.querySelector('.material-symbols-rounded');
+
+    clearTimeout(win._morphTimer);
+    win.el.classList.add('window-morphing');
+    win._morphTimer = setTimeout(() => win.el.classList.remove('window-morphing'), 300);
+
     if (win.maximized) {
       win.maximized = false;
       win.el.classList.remove('maximized');
@@ -408,7 +434,7 @@ export class WindowManager {
       win.el.style.top = `${clamp(rect.top, 0, Math.max(0, layerH - height))}px`;
       win.el.style.width = `${width}px`;
       win.el.style.height = `${height}px`;
-      icon.className = 'layui-icon layui-icon-screen-full';
+      icon.textContent = 'open_in_full';
       win.maxBtn.title = '最大化';
       win.maxBtn.setAttribute('aria-label', '最大化');
     } else {
@@ -420,7 +446,7 @@ export class WindowManager {
       };
       win.maximized = true;
       win.el.classList.add('maximized');
-      icon.className = 'layui-icon layui-icon-screen-restore';
+      icon.textContent = 'close_fullscreen';
       win.maxBtn.title = '还原';
       win.maxBtn.setAttribute('aria-label', '还原');
     }
@@ -443,10 +469,26 @@ export class WindowManager {
         return;
       }
     }
-    this.cleanupWindow(win);
+
+    if (this.activeId === win.id) {
+      this.activeId = null;
+      const next = this.topWindow();
+      if (next) this.focusWindow(next.id);
+    }
+
+    win.taskEl.classList.add('is-leaving');
+    if (win.minimized) {
+      this.cleanupWindow(win);
+      return;
+    }
+
+    win.el.classList.add('window-closing');
+    setTimeout(() => this.cleanupWindow(win), 185);
   }
 
   cleanupWindow(win) {
+    clearTimeout(win._minTimer);
+    clearTimeout(win._morphTimer);
     for (const fn of win.cleanupFns) {
       try {
         fn();
@@ -476,6 +518,8 @@ export class WindowManager {
 
   destroyAll() {
     for (const win of [...this.windows.values()]) {
+      clearTimeout(win._minTimer);
+      clearTimeout(win._morphTimer);
       for (const fn of win.cleanupFns) {
         try {
           fn();

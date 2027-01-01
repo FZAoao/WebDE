@@ -24,17 +24,17 @@ function mount(container, ctx) {
     <div class="editor-app">
       <div class="editor-toolbar">
         <div class="editor-path-wrap">
-          <i class="layui-icon layui-icon-file-b" aria-hidden="true"></i>
+          <span class="material-symbols-rounded" aria-hidden="true">description</span>
           <input class="editor-path" type="text" placeholder="输入文件路径后按 Enter 打开" autocomplete="off" spellcheck="false" aria-label="文件路径">
         </div>
         <button type="button" class="tool-btn editor-open" title="打开文件">
-          <i class="layui-icon layui-icon-folder-open" aria-hidden="true"></i><span>打开</span>
+          <span class="material-symbols-rounded" aria-hidden="true">folder_open</span><span>打开</span>
         </button>
         <button type="button" class="tool-btn editor-save" title="保存 (Ctrl+S)">
-          <i class="layui-icon layui-icon-ok" aria-hidden="true"></i><span>保存</span>
+          <span class="material-symbols-rounded" aria-hidden="true">save</span><span>保存</span>
         </button>
         <button type="button" class="tool-btn editor-wrap" title="切换自动换行" aria-pressed="false">
-          <i class="layui-icon layui-icon-fonts-clear" aria-hidden="true"></i><span>换行</span>
+          <span class="material-symbols-rounded" aria-hidden="true">wrap_text</span><span>换行</span>
         </button>
       </div>
       <div class="editor-body">
@@ -289,8 +289,8 @@ export default {
   id: 'editor',
   name: '文本编辑器',
   description: '在线编辑服务器上的文本文件',
-  icon: 'layui-icon-edit',
-  color: '#c792ea',
+  icon: 'edit_note',
+  color: '#A142F4',
   defaultSize: { width: 840, height: 560 },
   minSize: { width: 420, height: 300 },
   mount,

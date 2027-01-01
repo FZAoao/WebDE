@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { toast } from '../ui.js';
+import { createSpinnerSvg } from '../motion.js';
 import {
   escapeHtml,
   formatBytes,
@@ -31,19 +32,19 @@ function mount(container, ctx) {
     <div class="server-app">
       <div class="monitor-toolbar server-toolbar">
         <div class="monitor-heading">
-          <i class="layui-icon layui-icon-engine server-heading-icon" aria-hidden="true"></i>
+          <span class="material-symbols-rounded server-heading-icon" aria-hidden="true">dns</span>
           <span>服务器信息</span>
           <small class="server-updated"></small>
         </div>
         <div class="monitor-controls">
           <button type="button" class="tool-btn server-refresh" title="刷新信息">
-            <i class="layui-icon layui-icon-refresh" aria-hidden="true"></i><span>刷新</span>
+            <span class="material-symbols-rounded" aria-hidden="true">refresh</span><span>刷新</span>
           </button>
         </div>
       </div>
       <div class="server-scroll">
         <div class="server-content">
-          <div class="server-loading"><i class="layui-icon layui-icon-loading layui-anim layui-anim-rotate layui-anim-loop"></i><span>正在获取服务器信息...</span></div>
+          <div class="server-loading">${createSpinnerSvg('m3-spinner m3-spinner-md m3-spinner-google')}<span>正在获取服务器信息...</span></div>
         </div>
       </div>
     </div>
@@ -81,7 +82,7 @@ function mount(container, ctx) {
           <div class="disk-row">
             <div class="disk-info">
               <div class="disk-main">
-                <i class="layui-icon layui-icon-component" aria-hidden="true"></i>
+                <span class="material-symbols-rounded" aria-hidden="true">hard_drive</span>
                 <strong class="mono">${escapeHtml(disk.mount)}</strong>
                 <span class="disk-device mono">${escapeHtml(disk.fs)}</span>
               </div>
@@ -101,20 +102,20 @@ function mount(container, ctx) {
 
     contentEl.innerHTML = `
       <div class="server-hero">
-        <div class="server-hero-icon"><i class="layui-icon layui-icon-engine" aria-hidden="true"></i></div>
+        <div class="server-hero-icon"><span class="material-symbols-rounded" aria-hidden="true">dns</span></div>
         <div class="server-hero-text">
           <h2>${escapeHtml(data.hostname || '未知主机')}</h2>
           <p>${escapeHtml(data.type || data.platform || '')} ${escapeHtml(data.release || '')} · ${escapeHtml(data.arch || '')}</p>
         </div>
         <div class="server-hero-badges">
-          <span class="hero-badge"><i class="layui-icon layui-icon-user" aria-hidden="true"></i> ${escapeHtml(data.user || session.user || '')}</span>
-          <span class="hero-badge"><i class="layui-icon layui-icon-time" aria-hidden="true"></i> 已运行 ${escapeHtml(formatUptime(data.uptime))}</span>
+          <span class="hero-badge"><span class="material-symbols-rounded" aria-hidden="true">person</span> ${escapeHtml(data.user || session.user || '')}</span>
+          <span class="hero-badge"><span class="material-symbols-rounded" aria-hidden="true">schedule</span> 已运行 ${escapeHtml(formatUptime(data.uptime))}</span>
         </div>
       </div>
 
       <div class="server-grid">
         <section class="server-card">
-          <h3><i class="layui-icon layui-icon-component" aria-hidden="true"></i>系统信息</h3>
+          <h3><span class="material-symbols-rounded" aria-hidden="true">computer</span>系统信息</h3>
           <dl class="kv-list">
             ${kvRow('主机名', data.hostname || '-', { mono: true })}
             ${kvRow('操作系统', `${data.type || ''} ${data.release || ''}`.trim() || '-')}
@@ -130,7 +131,7 @@ function mount(container, ctx) {
         </section>
 
         <section class="server-card">
-          <h3><i class="layui-icon layui-icon-chart" aria-hidden="true"></i>处理器与内存</h3>
+          <h3><span class="material-symbols-rounded" aria-hidden="true">memory</span>处理器与内存</h3>
           <dl class="kv-list">
             ${kvRow('处理器', cpu.model || '-', { title: cpu.model })}
             ${kvRow('核心数量', `${cpu.cores ?? '-'} 核`)}
@@ -167,20 +168,20 @@ function mount(container, ctx) {
         </section>
 
         <section class="server-card server-card-wide">
-          <h3><i class="layui-icon layui-icon-component" aria-hidden="true"></i>磁盘分区</h3>
+          <h3><span class="material-symbols-rounded" aria-hidden="true">hard_drive</span>磁盘分区</h3>
           <div class="disk-list">${diskHtml}</div>
         </section>
 
         <section class="server-card server-card-wide">
-          <h3><i class="layui-icon layui-icon-website" aria-hidden="true"></i>网络接口</h3>
+          <h3><span class="material-symbols-rounded" aria-hidden="true">lan</span>网络接口</h3>
           <div class="net-list">${networkHtml}</div>
         </section>
 
         <section class="server-card server-card-wide server-about">
-          <h3><i class="layui-icon layui-icon-about" aria-hidden="true"></i>关于 WebDE</h3>
+          <h3><span class="material-symbols-rounded" aria-hidden="true">info</span>关于 WebDE</h3>
           <div class="about-grid">
             <div><span>面板版本</span><strong>WebDE v${escapeHtml(data.panel?.version || session.version || '1.0.0')}</strong></div>
-            <div><span>界面组件库</span><strong>LayUI ${escapeHtml(data.panel?.layui || session.layui || '2.14.0')}</strong></div>
+            <div><span>设计规范</span><strong>Google Material Design 3</strong></div>
             <div><span>面板根目录</span><strong class="mono">${escapeHtml(data.root || '-')}</strong></div>
             <div><span>当前时间</span><strong>${escapeHtml(formatDateTime(Date.now(), true))}</strong></div>
           </div>
@@ -205,9 +206,9 @@ function mount(container, ctx) {
       if (!contentEl.querySelector('.server-hero')) {
         contentEl.innerHTML = `
           <div class="server-error">
-            <i class="layui-icon layui-icon-face-cry" aria-hidden="true"></i>
+            <span class="material-symbols-rounded" aria-hidden="true">cloud_off</span>
             <p>${escapeHtml(errorMessage(error, '无法获取服务器信息'))}</p>
-            <button type="button" class="tool-btn server-retry"><i class="layui-icon layui-icon-refresh"></i><span>重试</span></button>
+            <button type="button" class="tool-btn server-retry"><span class="material-symbols-rounded">refresh</span><span>重试</span></button>
           </div>
         `;
         contentEl.querySelector('.server-retry')?.addEventListener('click', () => load());
@@ -238,8 +239,8 @@ export default {
   id: 'server',
   name: '服务器信息',
   description: '查看操作系统、硬件、磁盘与网络概况',
-  icon: 'layui-icon-engine',
-  color: '#ff9f6e',
+  icon: 'dns',
+  color: '#EA4335',
   singleton: true,
   defaultSize: { width: 960, height: 640 },
   minSize: { width: 460, height: 320 },

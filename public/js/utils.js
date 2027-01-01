@@ -184,19 +184,19 @@ export function isProbablyText(name) {
 
 export function fileVisual(entry) {
   if (entry.isDir) {
-    return { icon: entry.isSymlink ? 'layui-icon-share' : 'layui-icon-folder', cls: 'folder' };
+    return { icon: entry.isSymlink ? 'share' : 'folder', cls: 'folder' };
   }
   const ext = extOf(entry.name);
-  if (IMAGE_EXTS.has(ext)) return { icon: 'layui-icon-picture', cls: 'image' };
-  if (ARCHIVE_EXTS.has(ext)) return { icon: 'layui-icon-template-1', cls: 'archive' };
-  if (CODE_EXTS.has(ext)) return { icon: 'layui-icon-fonts-code', cls: 'code' };
-  if (AUDIO_EXTS.has(ext)) return { icon: 'layui-icon-music', cls: 'audio' };
-  if (VIDEO_EXTS.has(ext)) return { icon: 'layui-icon-video', cls: 'video' };
-  if (ext === 'pdf') return { icon: 'layui-icon-read', cls: 'pdf' };
-  if (ext === 'md' || ext === 'markdown') return { icon: 'layui-icon-note', cls: 'doc' };
-  if (ext === 'log') return { icon: 'layui-icon-log', cls: 'log' };
-  if (TEXT_FRIENDLY_EXTS.has(ext)) return { icon: 'layui-icon-file-b', cls: 'doc' };
-  return { icon: 'layui-icon-file', cls: 'file' };
+  if (IMAGE_EXTS.has(ext)) return { icon: 'image', cls: 'image' };
+  if (ARCHIVE_EXTS.has(ext)) return { icon: 'archive', cls: 'archive' };
+  if (CODE_EXTS.has(ext)) return { icon: 'code', cls: 'code' };
+  if (AUDIO_EXTS.has(ext)) return { icon: 'music_note', cls: 'audio' };
+  if (VIDEO_EXTS.has(ext)) return { icon: 'videocam', cls: 'video' };
+  if (ext === 'pdf') return { icon: 'menu_book', cls: 'pdf' };
+  if (ext === 'md' || ext === 'markdown') return { icon: 'description', cls: 'doc' };
+  if (ext === 'log') return { icon: 'article', cls: 'log' };
+  if (TEXT_FRIENDLY_EXTS.has(ext)) return { icon: 'description', cls: 'doc' };
+  return { icon: 'insert_drive_file', cls: 'file' };
 }
 
 export function stripAnsi(input) {
