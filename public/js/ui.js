@@ -85,6 +85,14 @@ export function loading(message = '正在加载...') {
   return id;
 }
 
+export function updateLoading(index, message) {
+  if (index === undefined || index === null) return;
+  const scrim = activeLoaders.get(index);
+  if (!scrim) return;
+  const textEl = scrim.querySelector('.m3-loader-text');
+  if (textEl) textEl.textContent = message;
+}
+
 export function closeLoading(index) {
   if (index === undefined || index === null) return;
   const scrim = activeLoaders.get(index);

@@ -106,9 +106,9 @@ export const api = {
     if (inline) params.set('inline', '1');
     return `/api/download?${params.toString()}`;
   },
-  dirSize(path) {
+  dirSize(path, { signal } = {}) {
     const params = new URLSearchParams({ path });
-    return request('GET', `/api/du?${params.toString()}`);
+    return request('GET', `/api/du?${params.toString()}`, undefined, { signal });
   },
   /**
    * Build a ZIP archive of the given paths and trigger a browser download.

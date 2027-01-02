@@ -46,6 +46,8 @@ nano start.sh
 | `WEBDE_PYTHON` | 自动探测 | 指定用于终端 PTY 桥接的 Python 解释器路径（默认尝试 `python3`） |
 | `WEBDE_SHELL` | 自动探测 | 指定终端使用的 Shell 路径（默认依次尝试 `$SHELL`、`/bin/bash`、`/bin/sh`） |
 | `WEBDE_EXEC_TIMEOUT_MS` | `15000` | `/api/exec` 简单命令接口的超时时间（毫秒） |
+| `WEBDE_TRUST_PROXY` | 未启用 | 设为 `1` 时信任反向代理的 `X-Forwarded-For` / `X-Forwarded-Proto` / `X-Forwarded-Host`（用于限流 IP、Secure Cookie 与 WebSocket 来源校验） |
+| `WEBDE_LOG_ACCESS` | 未启用 | 设为 `1` 时输出访问日志 |
 
 ## 快捷键
 

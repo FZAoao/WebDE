@@ -27,6 +27,7 @@ function mount(container, ctx) {
   const session = ctx.session || {};
   let destroyed = false;
   let loading = false;
+  let lastLoadedAt = 0;
 
   container.innerHTML = `
     <div class="server-app">
@@ -199,6 +200,7 @@ function mount(container, ctx) {
       const data = await api.system();
       if (destroyed) return;
       render(data);
+      lastLoadedAt = Date.now();
       updatedEl.textContent = `更新于 ${formatDateTime(Date.now(), true)}`;
       if (manual) toast('已刷新', 1);
     } catch (error) {
@@ -222,7 +224,8 @@ function mount(container, ctx) {
 
   refreshBtn.addEventListener('click', () => load(true));
   ctx.onFocus(() => {
-    if (!destroyed) load();
+    // 聚焦时仅在数据超过 10 秒后刷新，避免频繁切换窗口导致重复请求与整页重绘
+    if (!destroyed && Date.now() - lastLoadedAt > 10000) load();
   });
   ctx.onClose(() => {
     destroyed = true;

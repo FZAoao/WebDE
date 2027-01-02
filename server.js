@@ -2,8 +2,22 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { config } from './lib/config.js';
-import { getSession, login, logout, requireAuth, requireCsrf, sessionCookie, clearSessionCookie, csrfCookie, clearCsrfCookie } from './lib/auth.js';
+import {
+  getSession,
+  getSessionByToken,
+  touchSessionByToken,
+  login,
+  logout,
+  requireAuth,
+  requireCsrf,
+  sessionCookie,
+  clearSessionCookie,
+  csrfCookie,
+  clearCsrfCookie,
+  isSecureRequest,
+} from './lib/auth.js';
 import { HttpError, sendJson, sendError, readJsonBody, getClientIp, normalizeError } from './lib/http.js';
 import { getSystemInfo, listProcesses, killProcess } from './lib/system.js';
 import {
@@ -44,22 +58,27 @@ const MIME_TYPES = {
   '.eot': 'application/vnd.ms-fontobject',
 };
 
-function sessionPayload(req) {
-  const session = getSession(req);
-  if (!session) {
-    return { authenticated: false, version: config.version };
-  }
+const COMPRESSIBLE_EXTS = new Set(['.html', '.css', '.js', '.mjs', '.json', '.map', '.txt', '.svg']);
+
+function buildSessionInfo(user, csrf) {
   return {
     authenticated: true,
-    user: session.user,
-    csrf: session.csrf,
+    user,
+    csrf,
     home: os.homedir(),
     root: config.root,
     platform: os.platform(),
     hostname: os.hostname(),
     version: config.version,
-    layui: '2.14.0',
   };
+}
+
+function sessionPayload(req) {
+  const session = getSession(req);
+  if (!session) {
+    return { authenticated: false, version: config.version };
+  }
+  return buildSessionInfo(session.user, session.csrf);
 }
 
 function sanitizeFileName(name) {
@@ -88,11 +107,23 @@ function serveDownload(req, res, url) {
     return;
   }
   const stream = fs.createReadStream(download.path);
+  const cleanup = () => {
+    if (!stream.destroyed) stream.destroy();
+  };
+  res.on('close', cleanup);
   stream.on('error', () => {
     if (!res.headersSent) sendError(res, 500, '读取文件失败');
     else res.destroy();
   });
   stream.pipe(res);
+}
+
+function pickEncoding(req, ext, size) {
+  if (size < 1024 || !COMPRESSIBLE_EXTS.has(ext)) return null;
+  const accept = String(req.headers['accept-encoding'] || '');
+  if (accept.includes('br')) return 'br';
+  if (accept.includes('gzip')) return 'gzip';
+  return null;
 }
 
 function serveStatic(req, res, pathname) {
@@ -141,21 +172,53 @@ function serveStatic(req, res, pathname) {
 
   const ext = path.extname(target).toLowerCase();
   const isVendor = decoded.startsWith('/vendor/');
+  const etag = `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+  const lastModified = stat.mtime.toUTCString();
+  const encoding = pickEncoding(req, ext, stat.size);
+
   const headers = {
     'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-    'Content-Length': stat.size,
     'Cache-Control': isVendor ? 'public, max-age=86400' : 'no-cache',
+    ETag: etag,
+    'Last-Modified': lastModified,
+    Vary: 'Accept-Encoding',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'SAMEORIGIN',
     'Referrer-Policy': 'no-referrer',
   };
+
+  const ifNoneMatch = req.headers['if-none-match'];
+  if (ifNoneMatch && ifNoneMatch.split(',').some((tag) => tag.trim() === etag)) {
+    res.writeHead(304, headers);
+    res.end();
+    return;
+  }
+
+  if (encoding) {
+    headers['Content-Encoding'] = encoding;
+  } else {
+    headers['Content-Length'] = stat.size;
+  }
+
   res.writeHead(200, headers);
   if (req.method === 'HEAD') {
     res.end();
     return;
   }
   const stream = fs.createReadStream(target);
+  const compressor = encoding === 'br'
+    ? zlib.createBrotliCompress({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } })
+    : encoding === 'gzip'
+      ? zlib.createGzip({ level: 6 })
+      : null;
+
+  const cleanup = () => {
+    if (!stream.destroyed) stream.destroy();
+    if (compressor && !compressor.destroyed) compressor.destroy();
+  };
+  res.on('close', cleanup);
   stream.on('error', () => {
+    cleanup();
     if (!res.headersSent) {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Internal Server Error');
@@ -163,7 +226,15 @@ function serveStatic(req, res, pathname) {
       res.destroy();
     }
   });
-  stream.pipe(res);
+  if (compressor) {
+    compressor.on('error', () => {
+      cleanup();
+      res.destroy();
+    });
+    stream.pipe(compressor).pipe(res);
+  } else {
+    stream.pipe(res);
+  }
 }
 
 const terminalEntries = new Map();
@@ -196,8 +267,11 @@ function isAllowedUpgradeOrigin(req) {
   } catch {
     return false;
   }
-  const hosts = [req.headers.host, req.headers['x-forwarded-host']].filter(Boolean);
-  return hosts.some((host) => String(host).split(',')[0].trim() === parsed.host);
+  const hosts = [req.headers.host];
+  if (config.trustProxy && req.headers['x-forwarded-host']) {
+    hosts.push(req.headers['x-forwarded-host']);
+  }
+  return hosts.filter(Boolean).some((host) => String(host).split(',')[0].trim() === parsed.host);
 }
 
 function disposeTerminal(entry, { closeSocket = false, code = 1001, reason = '' } = {}) {
@@ -317,6 +391,7 @@ function handleTerminalMessage(entry, raw) {
   }
 
   if (message.type === 'input') {
+    touchSessionByToken(entry.token);
     if (entry.session && typeof message.data === 'string' && message.data.length <= 1024 * 1024) {
       entry.session.write(message.data);
     }
@@ -329,6 +404,7 @@ function handleTerminalMessage(entry, raw) {
   }
 
   if (message.type === 'ping') {
+    touchSessionByToken(entry.token);
     if (entry.conn.open) entry.conn.sendText(JSON.stringify({ type: 'pong' }));
   }
 }
@@ -357,12 +433,8 @@ async function handleApi(req, res, url) {
     const ip = getClientIp(req);
     const userAgent = req.headers['user-agent'] || '';
     const { token, csrf } = login(body.password, ip, userAgent);
-    const secure = req.socket?.encrypted || req.headers['x-forwarded-proto'] === 'https';
-    sendJson(res, 200, {
-      authenticated: true,
-      user: config.user,
-      csrf,
-    }, {
+    const secure = isSecureRequest(req);
+    sendJson(res, 200, buildSessionInfo(config.user, csrf), {
       'Set-Cookie': [
         sessionCookie(req, token),
         csrfCookie(csrf, secure),
@@ -376,8 +448,7 @@ async function handleApi(req, res, url) {
     const session = getSession(req);
     if (session) closeTerminalsForToken(session.token, '已退出登录，终端连接已关闭');
     logout(req);
-    const secure = req.socket?.encrypted || req.headers['x-forwarded-proto'] === 'https';
-    sendJson(res, 200, { ok: true }, { 'Set-Cookie': [clearSessionCookie(), clearCsrfCookie()] });
+    sendJson(res, 200, { ok: true }, { 'Set-Cookie': [clearSessionCookie(req), clearCsrfCookie(req)] });
     return;
   }
 
@@ -388,14 +459,14 @@ async function handleApi(req, res, url) {
   }
 
   if (pathname === '/api/system' && method === 'GET') {
-    sendJson(res, 200, getSystemInfo());
+    sendJson(res, 200, await getSystemInfo());
     return;
   }
 
   if (pathname === '/api/processes' && method === 'GET') {
     const sort = url.searchParams.get('sort') || 'cpu';
     const limit = url.searchParams.get('limit') || 200;
-    sendJson(res, 200, listProcesses({ sort, limit }));
+    sendJson(res, 200, await listProcesses({ sort, limit }));
     return;
   }
 
@@ -460,7 +531,7 @@ async function handleApi(req, res, url) {
   if (pathname === '/api/du' && method === 'GET') {
     const target = url.searchParams.get('path') || '';
     if (!target) throw new HttpError(400, '缺少路径参数');
-    sendJson(res, 200, dirSize(target));
+    sendJson(res, 200, await dirSize(target));
     return;
   }
 
@@ -567,15 +638,21 @@ server.on('upgrade', (req, socket, head) => {
         expiryTimer: null,
       };
       terminalEntries.set(entry.id, entry);
-      const remaining = Math.max(0, session.expiresAt - Date.now());
-      entry.expiryTimer = setTimeout(() => {
+      const scheduleExpiryCheck = () => {
         if (entry.closed) return;
-        if (entry.conn.open) {
-          entry.conn.sendText(JSON.stringify({ type: 'error', message: '会话已过期，请重新登录' }));
+        const current = getSessionByToken(entry.token);
+        if (!current) {
+          if (entry.conn.open) {
+            entry.conn.sendText(JSON.stringify({ type: 'error', message: '会话已过期，请重新登录' }));
+          }
+          disposeTerminal(entry, { closeSocket: true, code: 4401, reason: 'Session expired' });
+          return;
         }
-        disposeTerminal(entry, { closeSocket: true, code: 4401, reason: 'Session expired' });
-      }, remaining);
-      entry.expiryTimer.unref();
+        const remaining = Math.max(1000, Math.min(current.expiresAt - Date.now(), 24 * 60 * 60 * 1000));
+        entry.expiryTimer = setTimeout(scheduleExpiryCheck, remaining);
+        entry.expiryTimer.unref();
+      };
+      scheduleExpiryCheck();
     },
     onMessage(message, isBinary) {
       if (!entry || entry.closed || isBinary) return;

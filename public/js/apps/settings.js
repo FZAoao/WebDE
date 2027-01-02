@@ -1,4 +1,4 @@
-import { loadPrefs, savePrefs, THEMES, ACCENT_COLORS, WALLPAPERS } from '../prefs.js';
+import { loadPrefs, savePrefs, isSafeWallpaperUrl, THEMES, ACCENT_COLORS, WALLPAPERS } from '../prefs.js';
 import { escapeHtml } from '../utils.js';
 import { toast } from '../ui.js';
 
@@ -177,6 +177,7 @@ function mount(container, ctx) {
       const input = container.querySelector('#custom-wallpaper-url');
       const url = input?.value?.trim() || '';
       if (!url) { toast('请输入图片 URL', 2, 1800); return; }
+      if (!isSafeWallpaperUrl(url)) { toast('图片地址无效：仅支持 http(s) 或 data:image 格式，且不能包含引号/括号', 2, 2600); return; }
       prefs = savePrefs({ wallpaper: 'custom', wallpaperImage: url });
       updateControls(prefs);
       toast('已应用自定义壁纸', 1, 1400);

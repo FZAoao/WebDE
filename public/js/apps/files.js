@@ -1,5 +1,5 @@
 import { api, fileToBase64 } from '../api.js';
-import { toast, confirmDialog, promptDialog, infoDialog, loading, closeLoading } from '../ui.js';
+import { toast, confirmDialog, promptDialog, infoDialog, loading, closeLoading, updateLoading } from '../ui.js';
 import {
   escapeHtml,
   joinPath,
@@ -126,6 +126,9 @@ function mount(container, ctx) {
   let lastAnchorName = null;
   const dirSizes = new Map();
   const sizeRequests = new Map();
+  const sizeQueue = [];
+  const MAX_SIZE_CONCURRENCY = 3;
+  let sizeController = new AbortController();
   let archiveBusy = false;
 
   function selectedNames() {
@@ -141,33 +144,51 @@ function mount(container, ctx) {
     return `${cached.truncated ? '≥ ' : ''}${formatBytes(cached.size)}`;
   }
 
-  function requestDirSizes(targetEntries) {
-    for (const entry of targetEntries) {
-      if (!entry.isDir || entry.broken) continue;
-      if (dirSizes.has(entry.path) || sizeRequests.has(entry.path)) continue;
-      sizeRequests.set(entry.path, true);
-      api.dirSize(entry.path)
+  // 限制并发的目录大小计算：避免大目录一次性发出数百个请求压垮服务端
+  function pumpSizeQueue() {
+    while (!destroyed && sizeRequests.size < MAX_SIZE_CONCURRENCY && sizeQueue.length > 0) {
+      const entryPath = sizeQueue.shift();
+      if (dirSizes.has(entryPath) || sizeRequests.has(entryPath)) continue;
+      const { signal } = sizeController;
+      sizeRequests.set(entryPath, true);
+      api.dirSize(entryPath, { signal })
         .then((data) => {
-          dirSizes.set(entry.path, { size: data?.size || 0, truncated: Boolean(data?.truncated) });
+          dirSizes.set(entryPath, { size: data?.size || 0, truncated: Boolean(data?.truncated) });
         })
-        .catch(() => {
-          dirSizes.set(entry.path, { error: true });
+        .catch((error) => {
+          if (error?.name !== 'AbortError') dirSizes.set(entryPath, { error: true });
         })
         .finally(() => {
-          sizeRequests.delete(entry.path);
-          if (destroyed) return;
-          updateSizeCells(entry.path);
+          sizeRequests.delete(entryPath);
+          if (destroyed || signal.aborted) return;
+          updateSizeCells(entryPath);
+          pumpSizeQueue();
         });
     }
   }
 
-  function updateSizeCells(pathValue) {
-    for (const row of listEl.querySelectorAll('.fm-row')) {
-      const entry = entries.find((item) => item.name === row.dataset.name);
-      if (!entry || entry.path !== pathValue) continue;
-      const sizeCell = row.querySelector('.fm-col-size');
-      if (sizeCell) sizeCell.textContent = formatDirSize(entry);
+  function cancelDirSizes() {
+    sizeQueue.length = 0;
+    sizeController.abort();
+    sizeController = new AbortController();
+    sizeRequests.clear();
+  }
+
+  function requestDirSizes(targetEntries) {
+    for (const entry of targetEntries) {
+      if (!entry.isDir || entry.broken) continue;
+      if (dirSizes.has(entry.path) || sizeRequests.has(entry.path) || sizeQueue.includes(entry.path)) continue;
+      sizeQueue.push(entry.path);
     }
+    pumpSizeQueue();
+  }
+
+  function updateSizeCells(pathValue) {
+    const entry = entries.find((item) => item.path === pathValue);
+    if (!entry) return;
+    const row = listEl.querySelector(`.fm-row[data-name="${CSS.escape(entry.name)}"]`);
+    const sizeCell = row?.querySelector('.fm-col-size');
+    if (sizeCell) sizeCell.textContent = formatDirSize(entry);
   }
 
   function updateNavState() {
@@ -363,6 +384,7 @@ function mount(container, ctx) {
     try {
       const data = await api.list(dir);
       if (destroyed || seq !== requestSeq) return false;
+      if (data.path !== cwd) cancelDirSizes();
       cwd = data.path;
       parentPath = data.parent;
       entries = data.entries || [];
@@ -421,6 +443,8 @@ function mount(container, ctx) {
   }
 
   async function refresh() {
+    cancelDirSizes();
+    dirSizes.clear();
     await load(cwd, { pushHistory: false });
   }
 
@@ -467,6 +491,7 @@ function mount(container, ctx) {
     }
     try {
       await api.rename(entry.path, joinPath(dirname(entry.path), nextName));
+      dirSizes.delete(entry.path);
       toast('已重命名', 1);
       await load(cwd, { pushHistory: false });
     } catch (error) {
@@ -486,6 +511,7 @@ function mount(container, ctx) {
     if (!ok) return;
     try {
       await api.remove(entry.path);
+      dirSizes.delete(entry.path);
       toast('已删除', 1);
       await load(cwd, { pushHistory: false });
     } catch (error) {
@@ -514,12 +540,14 @@ function mount(container, ctx) {
       return;
     }
     const loadIndex = loading(`正在上传 ${files.length} 个文件...`);
+    const targetDir = cwd;
     let okCount = 0;
     const errors = [];
-    for (const file of files) {
+    for (const [index, file] of files.entries()) {
+      updateLoading(loadIndex, `正在上传 (${index + 1}/${files.length})：${file.name}`);
       try {
         const base64 = await fileToBase64(file);
-        await api.upload(cwd, file.name, base64);
+        await api.upload(targetDir, file.name, base64);
         okCount += 1;
       } catch (error) {
         errors.push(`${file.name}: ${errorMessage(error)}`);
@@ -629,9 +657,13 @@ function mount(container, ctx) {
     renderList();
   });
 
+  let filterTimer = null;
   filterEl.addEventListener('input', () => {
-    filterText = filterEl.value;
-    renderList();
+    clearTimeout(filterTimer);
+    filterTimer = setTimeout(() => {
+      filterText = filterEl.value;
+      renderList();
+    }, 80);
   });
 
   appEl.querySelector('.fm-toolbar').addEventListener('click', (event) => {
@@ -691,6 +723,8 @@ function mount(container, ctx) {
   return () => {
     destroyed = true;
     requestSeq += 1;
+    clearTimeout(filterTimer);
+    cancelDirSizes();
   };
 }
 

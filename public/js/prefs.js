@@ -25,13 +25,21 @@ export const WALLPAPERS = [
 
 const DEFAULT_PREFS = { theme: 'dark', accent: 'blue', wallpaper: 'aurora', wallpaperImage: '' };
 
+export function isSafeWallpaperUrl(value) {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 2 * 1024 * 1024) return false;
+  if (/[\r\n"'()<>\\]/.test(trimmed)) return false;
+  return /^(https?:\/\/|data:image\/[a-z0-9.+-]+;base64,|\/api\/download\?)/i.test(trimmed);
+}
+
 function normalizePrefs(value) {
   const prefs = { ...DEFAULT_PREFS };
   if (value && typeof value === 'object') {
     if (THEMES.some((theme) => theme.id === value.theme)) prefs.theme = value.theme;
     if (ACCENT_COLORS.some((accent) => accent.id === value.accent)) prefs.accent = value.accent;
     if (WALLPAPERS.some((wallpaper) => wallpaper.id === value.wallpaper)) prefs.wallpaper = value.wallpaper;
-    if (typeof value.wallpaperImage === 'string') prefs.wallpaperImage = value.wallpaperImage;
+    if (isSafeWallpaperUrl(value.wallpaperImage)) prefs.wallpaperImage = value.wallpaperImage.trim();
   }
   return prefs;
 }
@@ -51,8 +59,8 @@ export function applyPrefs(prefs = loadPrefs()) {
   document.documentElement.dataset.accent = normalized.accent;
   document.documentElement.dataset.wallpaper = normalized.wallpaper;
   document.documentElement.style.colorScheme = normalized.theme;
-  if (normalized.wallpaper === 'custom' && normalized.wallpaperImage) {
-    document.documentElement.style.setProperty('--wallpaper-bg', `url('${normalized.wallpaperImage}') center/cover no-repeat fixed`);
+  if (normalized.wallpaper === 'custom' && isSafeWallpaperUrl(normalized.wallpaperImage)) {
+    document.documentElement.style.setProperty('--wallpaper-bg', `url("${normalized.wallpaperImage}") center/cover no-repeat fixed`);
   } else {
     document.documentElement.style.removeProperty('--wallpaper-bg');
   }

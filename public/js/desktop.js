@@ -307,6 +307,7 @@ export function initDesktop({ session, onLock, onLogout }) {
   trayClockBtn.addEventListener('click', () => launch('server'));
 
   function updateClock() {
+    if (document.hidden) return;
     const now = new Date();
     trayTimeEl.textContent = formatClockTime(now);
     trayDateEl.textContent = formatClockDate(now);
@@ -381,12 +382,12 @@ export function initDesktop({ session, onLock, onLogout }) {
     }
   }
 
+  const handleWindowResize = () => {
+    closeContextMenu();
+  };
   document.addEventListener('pointerdown', handleGlobalPointerDown);
   document.addEventListener('keydown', handleGlobalKeyDown);
-
-  window.addEventListener('resize', () => {
-    closeContextMenu();
-  });
+  window.addEventListener('resize', handleWindowResize);
 
   desktopEl.classList.remove('hidden');
 
@@ -410,6 +411,7 @@ export function initDesktop({ session, onLock, onLogout }) {
       clearInterval(trayTimer);
       document.removeEventListener('pointerdown', handleGlobalPointerDown);
       document.removeEventListener('keydown', handleGlobalKeyDown);
+      window.removeEventListener('resize', handleWindowResize);
       wm.destroyAll();
     },
   };

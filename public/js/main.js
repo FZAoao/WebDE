@@ -87,6 +87,7 @@ function hideEl(el, animate = false) {
 }
 
 function updateLoginClock() {
+  if (document.hidden || loginScreen.classList.contains('hidden')) return;
   const now = new Date();
   loginTimeEl.textContent = formatClockTime(now);
   loginDateEl.textContent = `${now.getFullYear()}年${formatClockDate(now)}`;
@@ -147,6 +148,7 @@ function showLogin(mode = 'login') {
   desktop?.setLocked(true);
   if (desktop) desktopEl.inert = true;
   showEl(loginScreen);
+  updateLoginClock();
   setTimeout(() => loginPassword.focus({ preventScroll: true }), 80);
 }
 

@@ -65,22 +65,42 @@ function mount(container, ctx) {
     saveBtn.classList.toggle('has-changes', dirty);
   }
 
-  function updateGutter() {
-    const lines = textarea.value.split('\n').length;
-    const digits = Math.max(2, String(lines).length);
-    const numbers = [];
-    for (let i = 1; i <= lines; i += 1) numbers.push(i);
-    gutterEl.textContent = numbers.join('\n');
-    gutterEl.style.minWidth = `calc(${digits}ch + 22px)`;
+  function countLines(text) {
+    let count = 1;
+    let index = text.indexOf('\n');
+    while (index !== -1) {
+      count += 1;
+      index = text.indexOf('\n', index + 1);
+    }
+    return count;
   }
 
+  let gutterLines = 0;
+  function updateGutter() {
+    const lines = countLines(textarea.value);
+    if (lines === gutterLines) return; // 行数未变时跳过重建，大文件输入不再卡顿
+    gutterLines = lines;
+    const digits = Math.max(2, String(lines).length);
+    const numbers = new Array(lines);
+    for (let i = 0; i < lines; i += 1) numbers[i] = i + 1;
+    gutterEl.textContent = numbers.join('\n');
+    gutterEl.style.minWidth = `calc(${digits}ch + 22px)`;
+    syncScroll();
+  }
+
+  let posFrame = 0;
   function updatePosition() {
-    const position = textarea.selectionStart || 0;
-    const before = textarea.value.slice(0, position);
-    const lines = before.split('\n');
-    const line = lines.length;
-    const col = lines[lines.length - 1].length + 1;
-    posEl.textContent = `行 ${line}，列 ${col}`;
+    if (posFrame) return;
+    posFrame = requestAnimationFrame(() => {
+      posFrame = 0;
+      if (destroyed) return;
+      const position = textarea.selectionStart || 0;
+      const value = textarea.value;
+      const lineStart = value.lastIndexOf('\n', position - 1) + 1;
+      const line = countLines(value.slice(0, lineStart));
+      const col = position - lineStart + 1;
+      posEl.textContent = `行 ${line}，列 ${col}`;
+    });
   }
 
   function syncScroll() {
@@ -265,6 +285,7 @@ function mount(container, ctx) {
 
   ctx.onClose(() => {
     destroyed = true;
+    if (posFrame) cancelAnimationFrame(posFrame);
   });
 
   updateGutter();

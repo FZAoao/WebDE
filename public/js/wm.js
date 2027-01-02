@@ -17,7 +17,8 @@ export class WindowManager {
     this.snapPreviewEl.className = 'window-snap-preview';
     this.snapPreviewEl.setAttribute('aria-hidden', 'true');
     this.layerEl.appendChild(this.snapPreviewEl);
-    window.addEventListener('resize', () => this.handleResize());
+    this._onResize = () => this.handleResize();
+    window.addEventListener('resize', this._onResize);
   }
 
   launch(appId, args = {}) {
@@ -247,6 +248,9 @@ export class WindowManager {
       let topTimer = null;
 
       el.classList.add('is-dragging');
+      let rafId = 0;
+      let latestX = startX;
+      let latestY = startY;
 
       const updateSnapTarget = (target) => {
         if (target === snapTarget) return;
@@ -265,15 +269,16 @@ export class WindowManager {
         }
       };
 
-      const onMove = (moveEvent) => {
-        const nextLeft = clamp(origLeft + moveEvent.clientX - startX, -(winW - 120), layerW - 72);
-        const nextTop = clamp(origTop + moveEvent.clientY - startY, 0, Math.max(0, layerH - 40));
+      const applyMove = () => {
+        rafId = 0;
+        const nextLeft = clamp(origLeft + latestX - startX, -(winW - 120), layerW - 72);
+        const nextTop = clamp(origTop + latestY - startY, 0, Math.max(0, layerH - 40));
         el.style.left = `${nextLeft}px`;
         el.style.top = `${nextTop}px`;
 
         const layerRect = this.layerEl.getBoundingClientRect();
-        const pointerX = moveEvent.clientX - layerRect.left;
-        const pointerY = moveEvent.clientY - layerRect.top;
+        const pointerX = latestX - layerRect.left;
+        const pointerY = latestY - layerRect.top;
         let target = null;
         if (pointerY <= 18) {
           target = 'top';
@@ -284,8 +289,17 @@ export class WindowManager {
         }
         updateSnapTarget(target);
       };
+      const onMove = (moveEvent) => {
+        latestX = moveEvent.clientX;
+        latestY = moveEvent.clientY;
+        if (!rafId) rafId = requestAnimationFrame(applyMove);
+      };
       const onEnd = (endEvent) => {
         clearTimeout(topTimer);
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          applyMove();
+        }
         el.classList.remove('is-dragging');
         titlebar.removeEventListener('pointermove', onMove);
         titlebar.removeEventListener('pointerup', onEnd);
@@ -342,9 +356,14 @@ export class WindowManager {
         const minW = minSize.width;
         const minH = minSize.height;
 
-        const onMove = (moveEvent) => {
-          const dx = moveEvent.clientX - start.x;
-          const dy = moveEvent.clientY - start.y;
+        let rafId = 0;
+        let latestX = start.x;
+        let latestY = start.y;
+
+        const applyResize = () => {
+          rafId = 0;
+          const dx = latestX - start.x;
+          const dy = latestY - start.y;
           let left = start.left;
           let top = start.top;
           let width = start.width;
@@ -374,7 +393,16 @@ export class WindowManager {
           el.style.width = `${width}px`;
           el.style.height = `${height}px`;
         };
+        const onMove = (moveEvent) => {
+          latestX = moveEvent.clientX;
+          latestY = moveEvent.clientY;
+          if (!rafId) rafId = requestAnimationFrame(applyResize);
+        };
         const onEnd = () => {
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            applyResize();
+          }
           handle.removeEventListener('pointermove', onMove);
           handle.removeEventListener('pointerup', onEnd);
           handle.removeEventListener('pointercancel', onEnd);
@@ -632,12 +660,20 @@ export class WindowManager {
 
   destroyAll() {
     this.hideSnapPreview();
+    window.removeEventListener('resize', this._onResize);
     for (const win of [...this.windows.values()]) {
       clearTimeout(win._minTimer);
       clearTimeout(win._morphTimer);
       for (const fn of win.cleanupFns) {
         try {
           fn();
+        } catch {
+          /* ignore */
+        }
+      }
+      if (typeof win.appCleanup === 'function') {
+        try {
+          win.appCleanup();
         } catch {
           /* ignore */
         }

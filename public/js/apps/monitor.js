@@ -19,6 +19,7 @@ class HistoryChart {
     this.values = [];
     this.width = 0;
     this.height = 0;
+    this.gridColor = null;
     this.resizeObserver = null;
     this.onWindowResize = () => this.resize();
     if (typeof ResizeObserver !== 'undefined') {
@@ -39,6 +40,12 @@ class HistoryChart {
     this.width = rect.width;
     this.height = rect.height;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.gridColor = null;
+    this.draw();
+  }
+
+  invalidateTheme() {
+    this.gridColor = null;
     this.draw();
   }
 
@@ -53,8 +60,10 @@ class HistoryChart {
     const ctx = this.ctx;
     const w = this.width;
     const h = this.height;
-    const styles = getComputedStyle(this.canvas);
-    const gridColor = styles.getPropertyValue('--chart-grid').trim() || 'rgba(255,255,255,0.08)';
+    if (this.gridColor === null) {
+      this.gridColor = getComputedStyle(this.canvas).getPropertyValue('--chart-grid').trim() || 'rgba(255,255,255,0.08)';
+    }
+    const gridColor = this.gridColor;
     const padTop = 10;
     const padBottom = 8;
     const plotH = h - padTop - padBottom;
@@ -416,9 +425,6 @@ function mount(container, ctx) {
       renderSystem(data);
       setOfflineState(false);
       errorNotified = false;
-      if (processBusy === false && (Date.now() - lastProcessAt > 4000 || lastProcessAt === 0)) {
-        loadProcesses();
-      }
     } catch (error) {
       if (destroyed) return;
       setOfflineState(true);
@@ -436,7 +442,9 @@ function mount(container, ctx) {
     if (destroyed) return;
     if (!force && (!autoRefresh || !isWindowVisible())) return;
     if (force) refreshBtn.classList.add('spinning');
-    Promise.allSettled([loadSystem(), loadProcesses()]).finally(() => {
+    // 进程列表需要 fork ps，开销较大：自动刷新时每 4 秒一次即可
+    const needProcesses = force || Date.now() - lastProcessAt >= 3900;
+    Promise.allSettled([loadSystem(), needProcesses ? loadProcesses() : null]).finally(() => {
       if (!destroyed) refreshBtn.classList.remove('spinning');
     });
   }
@@ -448,10 +456,20 @@ function mount(container, ctx) {
     if (autoRefresh) tick(true);
   });
 
+  let filterTimer = null;
   filterEl.addEventListener('input', () => {
-    filterText = filterEl.value;
-    renderProcesses();
+    clearTimeout(filterTimer);
+    filterTimer = setTimeout(() => {
+      filterText = filterEl.value;
+      renderProcesses();
+    }, 80);
   });
+
+  const handlePrefsChanged = () => {
+    cpuChart.invalidateTheme();
+    memChart.invalidateTheme();
+  };
+  window.addEventListener('webde:prefs-changed', handlePrefsChanged);
 
   sortEl.addEventListener('change', () => {
     currentSort = sortEl.value;
@@ -493,6 +511,8 @@ function mount(container, ctx) {
     destroyed = true;
     if (tickTimer) clearInterval(tickTimer);
     tickTimer = null;
+    clearTimeout(filterTimer);
+    window.removeEventListener('webde:prefs-changed', handlePrefsChanged);
     cpuChart.destroy();
     memChart.destroy();
   }
